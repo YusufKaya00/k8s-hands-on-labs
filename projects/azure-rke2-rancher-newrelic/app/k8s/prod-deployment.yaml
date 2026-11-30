@@ -33,7 +33,7 @@ spec:
         runAsUser: 1000
       containers:
         - name: demo-web
-          image: docker.io/yusufk00/applove:v1
+          image: <ACR_ADI>.azurecr.io/demo-web:latest
           imagePullPolicy: Always
           ports:
             - name: http
@@ -51,13 +51,13 @@ spec:
                   optional: true
           readinessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: http
             initialDelaySeconds: 5
             periodSeconds: 5
           livenessProbe:
             httpGet:
-              path: /
+              path: /healthz
               port: http
             initialDelaySeconds: 15
             periodSeconds: 10
