@@ -45,13 +45,20 @@ spec:
           ports:
             - containerPort: {{ .Values.searchApi.port }}
               name: http
+          startupProbe:
+            httpGet:
+            path: /healthz
+            port: {{ .Values.searchApi.port }}
+            initialDelaySeconds: 1
+            periodSeconds: 2
+            failureThreshold: 10
           livenessProbe:
             httpGet:
               path: /healthz
               port: {{ .Values.searchApi.port }}
-            initialDelaySeconds: 1
-            periodSeconds: 2
-            failureThreshold: 2
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            failureThreshold: 3
           readinessProbe:
             httpGet:
               path: /healthz
