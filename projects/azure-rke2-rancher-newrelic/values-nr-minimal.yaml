@@ -14,41 +14,16 @@ newrelic-infrastructure:
   privileged: true
   controlPlane:
     enabled: false
-  resources:
-    requests:
-      cpu: 10m
-      memory: 48Mi
-    limits:
-      cpu: 150m
-      memory: 256Mi
-  kubelet:
-    resources:
-      requests:
-        cpu: 10m
-        memory: 48Mi
-      limits:
-        cpu: 150m
-        memory: 256Mi
-  ksm:
-    nodeSelector:
-      tier: app
-    resources:
-      requests:
-        cpu: 10m
-        memory: 48Mi
-      limits:
-        cpu: 150m
-        memory: 256Mi
 
 newrelic-logging:
   enabled: true
   resources:
     requests:
-      cpu: 10m
-      memory: 48Mi
+      cpu: 25m
+      memory: 64Mi
     limits:
-      cpu: 100m
-      memory: 192Mi
+      cpu: 150m
+      memory: 256Mi
 
 kube-state-metrics:
   enabled: true
