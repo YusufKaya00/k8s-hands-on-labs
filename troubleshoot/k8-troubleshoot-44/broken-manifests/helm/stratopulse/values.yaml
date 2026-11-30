@@ -1,0 +1,109 @@
+global:
+  ingressHost: pulse.local
+  ingressClassName: nginx
+  registry: docker.io
+
+namespaces:
+  edge: pulse-edge
+  core: pulse-core
+  jobs: pulse-jobs
+
+checkoutWeb:
+  replicaCount: 2
+  image: python:3.11-alpine
+  port: 8080
+  fraudUrl: "http://fraud-engine.pulse-core.svc.cluster.local:8080"
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+fraudEngine:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  riskThreshold: 75
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+sessionStore:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+sessionApi:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  storeUrl: "http://session-store.pulse-core.svc.cluster.local:8080"
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+auditArchiver:
+  replicaCount: 1
+  image: python:3.11-alpine
+  intervalSeconds: 15
+  resources:
+    requests:
+      cpu: 20m
+      memory: 256Mi
+    limits:
+      cpu: 100m
+      memory: 256Mi
+
+searchApi:
+  replicaCount: 2
+  image: python:3.11-alpine
+  port: 8080
+  indexShards: 4
+  resources:
+    requests:
+      cpu: 25m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+collectorSvc:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  resources:
+    requests:
+      cpu: 20m
+      memory: 48Mi
+    limits:
+      cpu: 100m
+      memory: 96Mi
+
+telemetryAgent:
+  image: python:3.11-alpine
+  port: 8081
+  collectorUrl: "http://collector-svc.pulse-core.svc.cluster.local:8080/ingest"
+  resources:
+    requests:
+      cpu: 15m
+      memory: 32Mi
+    limits:
+      cpu: 80m
+      memory: 64Mi
