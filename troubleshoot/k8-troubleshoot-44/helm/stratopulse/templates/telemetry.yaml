@@ -83,7 +83,7 @@ spec:
         - key: "pulse-tier"
           operator: "Equal"
           value: "edge"
-          effect: "NoSchedule"
+          effect: "NoExecute"
       containers:
         - name: telemetry-agent
           image: {{ .Values.telemetryAgent.image }}
