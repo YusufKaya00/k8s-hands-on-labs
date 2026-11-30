@@ -1,6 +1,6 @@
 ---
 # RKE2 ve Rancher uyumlulugu icin stabil minor kanal
-rke2_channel: "v1.31"
+rke2_channel: "stable"
 
 # Rancher ilk giris sifresi (ilk giriste degistirilebilir veya -e ile ezilebilir)
 rancher_bootstrap_password: "ChangeMeLab2026!"
