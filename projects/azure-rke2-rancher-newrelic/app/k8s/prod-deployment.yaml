@@ -33,7 +33,7 @@ spec:
         runAsUser: 1000
       containers:
         - name: demo-web
-          image: docker.io/yusufk00/demo-web:v3
+          image: docker.io/yusufk00/demo-app:v3
           imagePullPolicy: Always
           ports:
             - name: http
