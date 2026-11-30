@@ -47,8 +47,8 @@ spec:
               name: http
           startupProbe:
             httpGet:
-            path: /healthz
-            port: {{ .Values.searchApi.port }}
+              path: /healthz
+              port: {{ .Values.searchApi.port }}
             initialDelaySeconds: 1
             periodSeconds: 2
             failureThreshold: 10
