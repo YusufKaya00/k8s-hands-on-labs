@@ -1,0 +1,63 @@
+global:
+  lowDataMode: true
+
+nri-metadata-injection:
+  enabled: false
+
+nri-kube-events:
+  enabled: false
+
+newrelic-prometheus-agent:
+  enabled: false
+
+newrelic-infrastructure:
+  privileged: true
+  controlPlane:
+    enabled: false
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 256Mi
+  kubelet:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        cpu: 150m
+        memory: 256Mi
+  ksm:
+    nodeSelector:
+      tier: app
+    resources:
+      requests:
+        cpu: 10m
+        memory: 48Mi
+      limits:
+        cpu: 150m
+        memory: 256Mi
+
+newrelic-logging:
+  enabled: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      cpu: 100m
+      memory: 192Mi
+
+kube-state-metrics:
+  enabled: true
+  nodeSelector:
+    tier: app
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
