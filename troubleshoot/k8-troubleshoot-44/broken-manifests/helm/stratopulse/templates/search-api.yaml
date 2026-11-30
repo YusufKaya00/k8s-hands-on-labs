@@ -25,7 +25,7 @@ spec:
               from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
               SHARDS = int(os.environ.get("INDEX_SHARDS", "4"))
-              time.sleep(7)
+              time.sleep(15)
 
               class Handler(BaseHTTPRequestHandler):
                   def do_GET(self):
