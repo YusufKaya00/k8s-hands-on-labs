@@ -34,7 +34,7 @@ spec:
                   f.write("ready\n")
           securityContext:
             readOnlyRootFilesystem: true
-          volumemounts:
+          volumeMounts:
             - name: tmp
               mountPath: /tmp
           resources:
@@ -89,8 +89,7 @@ spec:
             periodSeconds: 5
           resources:
             {{- toYaml .Values.sessionStore.resources | nindent 12 }}
-          
-    volumes:
+      volumes:
         - name: tmp
           emptyDir: {}
       
