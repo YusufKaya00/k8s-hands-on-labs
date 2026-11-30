@@ -35,7 +35,7 @@ metadata:
   name: audit-marker
   namespace: {{ .Values.namespaces.jobs }}
 data:
-  status: "pending"
+  status: "archived"
   lastSync: "never"
 ---
 apiVersion: apps/v1
