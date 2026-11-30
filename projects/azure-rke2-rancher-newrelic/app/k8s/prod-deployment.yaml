@@ -1,0 +1,70 @@
+# ==============================================================================
+# FAZ 2 (CI/CD + New Relic APM):
+# Azure Container Registry (ACR) acip Docker imajini bastiktan sonra bu manifesti kullan.
+#
+# Oncesinde ACR pull secret ve New Relic APM secret olustur:
+#   kubectl create secret docker-registry acr-auth -n demo-web #     --docker-server=<ACR_ADI>.azurecr.io #     --docker-username=<ACR_USER> --docker-password=<ACR_PASS>
+#
+#   kubectl create secret generic newrelic-apm-secret -n demo-web #     --from-literal=license-key=<NEW_RELIC_INGEST_LICENSE_KEY>
+# ==============================================================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-web
+  namespace: demo-web
+  labels:
+    app: demo-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: demo-web
+  template:
+    metadata:
+      labels:
+        app: demo-web
+    spec:
+      nodeSelector:
+        tier: app
+      imagePullSecrets:
+        - name: acr-auth
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: demo-web
+          image: <ACR_ADI>.azurecr.io/demo-web:latest
+          imagePullPolicy: Always
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: APP_VERSION
+              value: "2.0.0-apm"
+            - name: NEW_RELIC_APP_NAME
+              value: "demo-web-azure-rke2"
+            - name: NEW_RELIC_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: newrelic-apm-secret
+                  key: license-key
+                  optional: true
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi

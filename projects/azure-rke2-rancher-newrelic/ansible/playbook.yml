@@ -1,0 +1,280 @@
+---
+# ==============================================================================
+# PLAY 1: Tum Node'larin OS Hazirligi (Tag: prep)
+# ==============================================================================
+- name: "1. Tum dugumlerde OS ve kernel hazirligi"
+  hosts: all
+  become: true
+  tags: [prep]
+  tasks:
+    - name: Apt onbellegini guncelle ve temel paketleri kur
+      ansible.builtin.apt:
+        name:
+          - curl
+          - jq
+          - tar
+          - open-iscsi
+          - nfs-common
+          - apt-transport-https
+          - ca-certificates
+        state: present
+        update_cache: true
+
+    - name: Swap'i kapat (Kubernetes standardi)
+      ansible.builtin.shell: |
+        swapoff -a
+        sed -i '/ swap / s/^/#/' /etc/fstab
+      changed_when: false
+
+    - name: UFW varsa durdur (Firewall Azure NSG uzerinden yonetiliyor)
+      ansible.builtin.systemd:
+        name: ufw
+        state: stopped
+        enabled: false
+      failed_when: false
+
+    - name: RKE2 icin sysctl ag parametrelerini ayarla
+      ansible.builtin.copy:
+        dest: /etc/sysctl.d/99-rke2.conf
+        mode: "0644"
+        content: |
+          net.ipv4.ip_forward = 1
+          net.bridge.bridge-nf-call-iptables = 1
+          net.bridge.bridge-nf-call-ip6tables = 1
+          fs.inotify.max_user_watches = 524288
+          fs.inotify.max_user_instances = 512
+
+    - name: br_netfilter ve overlay modullerini yukle
+      ansible.builtin.shell: |
+        modprobe overlay || true
+        modprobe br_netfilter || true
+        sysctl --system
+      changed_when: false
+
+# ==============================================================================
+# PLAY 2: RKE2 Control Plane (Master) Kurulumu (Tag: rke2)
+# ==============================================================================
+- name: "2. RKE2 Server (Master) kurulumu"
+  hosts: masters
+  become: true
+  tags: [rke2]
+  tasks:
+    - name: RKE2 yapilandirma dizinini olustur
+      ansible.builtin.file:
+        path: /etc/rancher/rke2
+        state: directory
+        mode: "0755"
+
+    - name: RKE2 Server config.yaml dosyasini yaz (Public IP tls-san dahil)
+      ansible.builtin.copy:
+        dest: /etc/rancher/rke2/config.yaml
+        mode: "0600"
+        content: |
+          write-kubeconfig-mode: "0644"
+          tls-san:
+            - "{{ ansible_host }}"
+            - "{{ private_ip }}"
+            - "{{ rancher_hostname }}"
+          node-label:
+            - "tier=control-plane"
+
+    - name: RKE2 Server binary kurulumunu yap
+      ansible.builtin.shell: |
+        curl -sfL https://get.rke2.io | INSTALL_RKE2_CHANNEL="{{ rke2_channel }}" sh -
+      args:
+        creates: /usr/local/bin/rke2
+
+    - name: rke2-server servisini baslat ve etkinlestir
+      ansible.builtin.systemd:
+        name: rke2-server
+        state: started
+        enabled: true
+
+    - name: RKE2 node-token dosyasinin olusmasini bekle
+      ansible.builtin.wait_for:
+        path: /var/lib/rancher/rke2/server/node-token
+        timeout: 180
+
+    - name: K8s API (6443) ve RKE2 Join (9345) portlarinin hazir olmasini bekle
+      ansible.builtin.wait_for:
+        port: "{{ item }}"
+        host: 127.0.0.1
+        timeout: 180
+      loop:
+        - 6443
+        - 9345
+
+    - name: kubectl ve crictl icin sembolik link olustur
+      ansible.builtin.file:
+        src: "/var/lib/rancher/rke2/bin/{{ item }}"
+        dest: "/usr/local/bin/{{ item }}"
+        state: link
+        force: true
+      loop:
+        - kubectl
+        - crictl
+
+    - name: Master kullanicisi icin ~/.kube/config hazirla
+      ansible.builtin.shell: |
+        mkdir -p /home/{{ ansible_user }}/.kube /root/.kube
+        cp /etc/rancher/rke2/rke2.yaml /home/{{ ansible_user }}/.kube/config
+        cp /etc/rancher/rke2/rke2.yaml /root/.kube/config
+        chown -R {{ ansible_user }}:{{ ansible_user }} /home/{{ ansible_user }}/.kube
+      changed_when: false
+
+    - name: Worker join icin node-token degerini oku
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/rke2/server/node-token
+      register: rke2_token_raw
+
+    - name: Token degerini host fact olarak kaydet
+      ansible.builtin.set_fact:
+        rke2_join_token: "{{ rke2_token_raw.content | b64decode | trim }}"
+
+    - name: kubeconfig dosyasini yerel makinene cek (kubeconfig.yaml)
+      ansible.builtin.fetch:
+        src: /etc/rancher/rke2/rke2.yaml
+        dest: "{{ playbook_dir }}/../kubeconfig.yaml"
+        flat: true
+
+    - name: Yerel kubeconfig.yaml icindeki 127.0.0.1 adresini Master Public IP ile degistir
+      delegate_to: localhost
+      become: false
+      ansible.builtin.replace:
+        path: "{{ playbook_dir }}/../kubeconfig.yaml"
+        regexp: 'https://127\.0\.0\.1:6443'
+        replace: "https://{{ ansible_host }}:6443"
+
+# ==============================================================================
+# PLAY 3: RKE2 Worker (Agent) Katilimi (Tag: rke2)
+# ==============================================================================
+- name: "3. RKE2 Agent (Worker) kurulumu ve kumeye katilim"
+  hosts: workers
+  become: true
+  tags: [rke2]
+  tasks:
+    - name: RKE2 yapilandirma dizinini olustur
+      ansible.builtin.file:
+        path: /etc/rancher/rke2
+        state: directory
+        mode: "0755"
+
+    - name: RKE2 Agent config.yaml dosyasini yaz
+      ansible.builtin.copy:
+        dest: /etc/rancher/rke2/config.yaml
+        mode: "0600"
+        content: |
+          server: https://{{ hostvars['vm-master'].private_ip }}:9345
+          token: {{ hostvars['vm-master'].rke2_join_token }}
+          node-label:
+            - "tier=app"
+
+    - name: RKE2 Agent binary kurulumunu yap
+      ansible.builtin.shell: |
+        curl -sfL https://get.rke2.io | INSTALL_RKE2_TYPE="agent" INSTALL_RKE2_CHANNEL="{{ rke2_channel }}" sh -
+      args:
+        creates: /usr/local/bin/rke2
+
+    - name: rke2-agent servisini baslat ve etkinlestir
+      ansible.builtin.systemd:
+        name: rke2-agent
+        state: started
+        enabled: true
+
+# ==============================================================================
+# PLAY 4: Helm + cert-manager + Rancher Dashboard Kurulumu (Tag: rancher)
+# ==============================================================================
+- name: "4. Helm, cert-manager ve Rancher kurulumu"
+  hosts: masters
+  become: true
+  tags: [rancher]
+  environment:
+    KUBECONFIG: /etc/rancher/rke2/rke2.yaml
+  tasks:
+    - name: Helm 3 kur
+      ansible.builtin.shell: |
+        curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash
+      args:
+        creates: /usr/local/bin/helm
+
+    - name: Tum dugumlerin (vm-master ve vm-worker) Ready olmasini bekle
+      ansible.builtin.shell: |
+        kubectl get nodes --no-headers | awk '$2=="Ready" {count++} END {exit (count>=2 ? 0 : 1)}'
+      register: nodes_ready
+      retries: 30
+      delay: 10
+      until: nodes_ready.rc == 0
+      changed_when: false
+
+    - name: Jetstack ve Rancher Helm repolarini ekle
+      ansible.builtin.shell: |
+        helm repo add jetstack https://charts.jetstack.io || true
+        helm repo add rancher-stable https://releases.rancher.com/server-charts/stable || true
+        helm repo update
+      changed_when: false
+
+    - name: cert-manager kurulumu (CRD'ler dahil)
+      ansible.builtin.shell: |
+        helm upgrade --install cert-manager jetstack/cert-manager           --namespace cert-manager           --create-namespace           --version {{ cert_manager_version }}           --set crds.enabled=true           --wait --timeout 5m
+
+    - name: Rancher Server kurulumu (Ogrenci kotasi icin replicas=1)
+      ansible.builtin.shell: |
+        helm upgrade --install rancher rancher-stable/rancher           --namespace cattle-system           --create-namespace           --set hostname={{ rancher_hostname }}           --set bootstrapPassword={{ rancher_bootstrap_password }}           --set replicas=1           --set ingress.ingressClassName=nginx           --wait --timeout 8m
+
+    - name: Rancher erisim bilgisini goster
+      ansible.builtin.debug:
+        msg:
+          - "Rancher URL: https://{{ rancher_hostname }}"
+          - "Bootstrap Password: {{ rancher_bootstrap_password }}"
+          - "Yerel kubectl kullanimi: export KUBECONFIG={{ playbook_dir }}/../kubeconfig.yaml"
+
+# ==============================================================================
+# PLAY 5: Basit Web Uygulamasi (Day-1 Demo Deploy) (Tag: app)
+# ==============================================================================
+- name: "5. Ornek Web Uygulamasini (demo-web) kumeye dagit"
+  hosts: masters
+  become: true
+  tags: [app]
+  environment:
+    KUBECONFIG: /etc/rancher/rke2/rke2.yaml
+  tasks:
+    - name: Uygulama manifestini render et ve master'a kopyala
+      ansible.builtin.template:
+        src: "{{ playbook_dir }}/../app/k8s/bootstrap-demo.yaml.j2"
+        dest: /tmp/demo-web.yaml
+        mode: "0644"
+
+    - name: demo-web manifestini uygula
+      ansible.builtin.command: kubectl apply -f /tmp/demo-web.yaml
+
+    - name: demo-web rollout durumunu bekle
+      ansible.builtin.command: kubectl rollout status deployment/demo-web -n demo-web --timeout=120s
+
+    - name: Uygulama URL bilgisini goster
+      ansible.builtin.debug:
+        msg:
+          - "Uygulama URL: http://{{ app_hostname }}"
+          - "Yavas endpoint (New Relic gecikme testi): http://{{ app_hostname }}/api/slow"
+          - "Hata endpoint (New Relic hata testi): http://{{ app_hostname }}/api/error"
+
+# ==============================================================================
+# PLAY 6: New Relic Kubernetes Entegrasyonu (nri-bundle) (Tag: newrelic)
+# ==============================================================================
+- name: "6. New Relic Observability Stack (nri-bundle) kurulumu"
+  hosts: masters
+  become: true
+  tags: [newrelic]
+  environment:
+    KUBECONFIG: /etc/rancher/rke2/rke2.yaml
+  tasks:
+    - name: New Relic License Key kontrolu
+      ansible.builtin.debug:
+        msg: "newrelic_license_key bos oldugu icin New Relic kurulumu atlandi. Kurmak icin: ansible-playbook playbook.yml --tags newrelic -e newrelic_license_key=SENIN_KEYIN"
+      when: newrelic_license_key | length == 0
+
+    - name: New Relic Helm reposunu ekle ve nri-bundle kur
+      when: newrelic_license_key | length > 0
+      ansible.builtin.shell: |
+        helm repo add newrelic https://helm-charts.newrelic.com || true
+        helm repo update newrelic
+        helm upgrade --install newrelic-bundle newrelic/nri-bundle           --namespace newrelic           --create-namespace           --set global.licenseKey="{{ newrelic_license_key }}"           --set global.cluster="{{ newrelic_cluster_name }}"           --set global.lowDataMode=true           --set newrelic-infrastructure.privileged=true           --set kube-state-metrics.enabled=true           --set nri-kube-events.enabled=true           --set newrelic-logging.enabled=true           --set newrelic-prometheus-agent.enabled=false           --wait --timeout 5m

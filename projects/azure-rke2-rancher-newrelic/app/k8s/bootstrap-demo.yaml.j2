@@ -1,0 +1,134 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-web
+  labels:
+    app.kubernetes.io/part-of: demo-web
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: demo-web-script
+  namespace: demo-web
+data:
+  server.py: |
+    import json, random, socket, time
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    class Handler(BaseHTTPRequestHandler):
+        def _send(self, code, payload):
+            raw = json.dumps(payload).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(raw)))
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def do_GET(self):
+            if self.path == "/healthz":
+                return self._send(200, {"status": "ok"})
+            if self.path == "/api/slow":
+                delay = round(random.uniform(1.2, 2.5), 2)
+                print(json.dumps({"level": "WARN", "path": "/api/slow", "delay": delay}), flush=True)
+                time.sleep(delay)
+                return self._send(200, {"status": "slow-ok", "delay_seconds": delay, "pod": socket.gethostname()})
+            if self.path == "/api/error":
+                print(json.dumps({"level": "ERROR", "path": "/api/error", "msg": "Simulated 500 error"}), flush=True)
+                return self._send(500, {"status": "error", "detail": "Simulated failure for New Relic Logs test"})
+            print(json.dumps({"level": "INFO", "path": self.path, "pod": socket.gethostname()}), flush=True)
+            return self._send(200, {
+                "app": "demo-web-bootstrap",
+                "mode": "day-1-configmap",
+                "pod": socket.gethostname(),
+                "routes": ["/healthz", "/api/slow", "/api/error"]
+            })
+
+    ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-web
+  namespace: demo-web
+  labels:
+    app: demo-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: demo-web
+  template:
+    metadata:
+      labels:
+        app: demo-web
+    spec:
+      nodeSelector:
+        tier: app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+      containers:
+        - name: demo-web
+          image: python:3.11-alpine
+          command: ["python3", "/app/server.py"]
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: script
+              mountPath: /app
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 25m
+              memory: 48Mi
+            limits:
+              cpu: 150m
+              memory: 128Mi
+      volumes:
+        - name: script
+          configMap:
+            name: demo-web-script
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: demo-web
+  namespace: demo-web
+spec:
+  selector:
+    app: demo-web
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: demo-web-ingress
+  namespace: demo-web
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: {{ app_hostname }}
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: demo-web
+                port:
+                  number: 80

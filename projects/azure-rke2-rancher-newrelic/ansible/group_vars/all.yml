@@ -1,0 +1,14 @@
+---
+# RKE2 ve Rancher uyumlulugu icin stabil minor kanal
+rke2_channel: "v1.31"
+
+# Rancher ilk giris sifresi (ilk giriste degistirilebilir veya -e ile ezilebilir)
+rancher_bootstrap_password: "ChangeMeLab2026!"
+
+# cert-manager Helm surumu
+cert_manager_version: "v1.16.2"
+
+# New Relic kurulum degiskenleri ( Bos birakilirsa New Relic adimi guvenle atlanir )
+# Kullanimi: ansible-playbook playbook.yml --tags newrelic -e "newrelic_license_key=SENIN_INGEST_KEYIN"
+newrelic_license_key: ""
+newrelic_cluster_name: "azure-rke2-lab"
