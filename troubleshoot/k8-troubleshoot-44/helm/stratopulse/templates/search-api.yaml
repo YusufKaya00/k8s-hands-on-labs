@@ -95,7 +95,7 @@ spec:
       http:
         paths:
           - path: /search/query
-            pathType: Exact
+            pathType: Prefix
             backend:
               service:
                 name: search-api
