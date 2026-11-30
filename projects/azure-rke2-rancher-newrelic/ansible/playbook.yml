@@ -219,7 +219,7 @@
 
     - name: Rancher Server kurulumu (Ogrenci kotasi icin replicas=1)
       ansible.builtin.shell: |
-        helm upgrade --install rancher rancher-stable/rancher           --namespace cattle-system           --create-namespace           --set hostname={{ rancher_hostname }}           --set bootstrapPassword={{ rancher_bootstrap_password }}           --set replicas=1           --set ingress.ingressClassName=nginx           --wait --timeout 8m
+        helm upgrade --install rancher rancher-stable/rancher           --namespace cattle-system           --create-namespace           --set hostname={{ rancher_hostname }}           --set bootstrapPassword={{ rancher_bootstrap_password }}           --set replicas=1           --set ingress.ingressClassName=traefik          --wait --timeout 8m
 
     - name: Rancher erisim bilgisini goster
       ansible.builtin.debug:
