@@ -1,4 +1,5 @@
 global:
+  cluster: "azure-rke2-lab"
   lowDataMode: true
 
 nri-metadata-injection:
