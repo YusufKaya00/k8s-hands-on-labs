@@ -1,0 +1,95 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: audit-sa
+  namespace: {{ .Values.namespaces.jobs }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: audit-writer-role
+  namespace: {{ .Values.namespaces.jobs }}
+rules:
+  - apiGroups: ["apps"]
+    resources: ["configmaps"]
+    resourceNames: ["audit-marker"]
+    verbs: ["get", "patch", "update"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: audit-writer-binding
+  namespace: {{ .Values.namespaces.jobs }}
+subjects:
+  - kind: ServiceAccount
+    name: audit-sa
+    namespace: {{ .Values.namespaces.jobs }}
+roleRef:
+  kind: Role
+  name: audit-writer-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: audit-marker
+  namespace: {{ .Values.namespaces.jobs }}
+data:
+  status: "pending"
+  lastSync: "never"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-archiver
+  namespace: {{ .Values.namespaces.jobs }}
+  labels:
+    app: audit-archiver
+spec:
+  replicas: {{ .Values.auditArchiver.replicaCount }}
+  selector:
+    matchLabels:
+      app: audit-archiver
+  template:
+    metadata:
+      labels:
+        app: audit-archiver
+    spec:
+      serviceAccountName: audit-sa
+      containers:
+        - name: audit-archiver
+          image: {{ .Values.auditArchiver.image }}
+          command: ["python3", "-c"]
+          args:
+            - |
+              import datetime, json, ssl, time, urllib.request
+
+              token = open("/var/run/secrets/kubernetes.io/serviceaccount/token").read().strip()
+              ns = "{{ .Values.namespaces.jobs }}"
+              ctx = ssl.create_default_context(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+              url = f"https://kubernetes.default.svc/api/v1/namespaces/{ns}/configmaps/audit-marker"
+
+              while True:
+                  body = json.dumps({
+                      "data": {
+                          "status": "archived",
+                          "lastSync": datetime.datetime.utcnow().isoformat() + "Z"
+                      }
+                  }).encode()
+                  req = urllib.request.Request(
+                      url,
+                      data=body,
+                      headers={
+                          "Authorization": f"Bearer {token}",
+                          "Content-Type": "application/merge-patch+json",
+                      },
+                      method="PATCH",
+                  )
+                  try:
+                      with urllib.request.urlopen(req, context=ctx, timeout=5) as r:
+                          print("Archived OK:", r.status, flush=True)
+                  except Exception as exc:
+                      print("Archive error:", exc, flush=True)
+                  time.sleep({{ .Values.auditArchiver.intervalSeconds }})
+          resources:
+            {{- toYaml .Values.auditArchiver.resources | nindent 12 }}
