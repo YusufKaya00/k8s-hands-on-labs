@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Secret
 metadata:
   name: session-secret
-  namespace: {{ .Values.namespaces.edge }}
+  namespace: {{ .Values.namespaces.core }}
 type: Opaque
 stringData:
   api-key: "pulse-staging-key"
