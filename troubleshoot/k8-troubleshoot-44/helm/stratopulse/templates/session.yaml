@@ -5,7 +5,7 @@ metadata:
   namespace: {{ .Values.namespaces.edge }}
 type: Opaque
 stringData:
-  api-key: "pulse-staging-key"
+  api-key: "pulse-prod-key-44"
 ---
 apiVersion: apps/v1
 kind: Deployment
