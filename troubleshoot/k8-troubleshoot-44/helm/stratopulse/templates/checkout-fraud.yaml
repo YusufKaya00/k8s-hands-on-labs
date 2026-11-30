@@ -160,7 +160,7 @@ metadata:
   name: checkout-ingress
   namespace: {{ .Values.namespaces.edge }}
   annotations:
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "1"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3"
 spec:
   ingressClassName: {{ .Values.global.ingressClassName }}
   rules:
