@@ -89,7 +89,7 @@ spec:
           volumes:
             - name: tmp
               emptyDir: {}
-    volumeMounts:
+  volumeMounts:
         - name: tmp
           mountPath: /tmp
 ---
