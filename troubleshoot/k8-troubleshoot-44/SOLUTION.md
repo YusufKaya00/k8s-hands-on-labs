@@ -22,7 +22,7 @@ Bu lab **5 çok katmanlı zincir (10 kök neden)** içerir. Her zincirde **A kat
 - **Katman 3B — `Role/audit-writer-role` `apiGroups` hatası:** Pod çalıştığında `configmaps` için `apiGroups: ["apps"]` yazıldığından `403 Forbidden` alır. `apiGroups: [""]` yapın.
 
 ### Zincir 4: `search-api` (`/search/query/items`)
-- **Katman 4A — `livenessProbe` erken kill (`CrashLoopBackOff`):** `search-api` açılışta `7s` index ısıtması yapar, fakat `livenessProbe` (`initialDelaySeconds: 1`, `periodSeconds: 2`, `failureThreshold: 2`) ~5s içinde podu öldürür. `initialDelaySeconds: 10` (veya `startupProbe`) ekleyin.
+- **Katman 4A — `livenessProbe` erken kill (`CrashLoopBackOff`):** `search-api` açılışta `15s` index ısıtması yapar, fakat `livenessProbe` (`initialDelaySeconds: 1`, `periodSeconds: 2`, `failureThreshold: 2`) ~5s içinde podu öldürür. `initialDelaySeconds: 18` (veya `startupProbe`) ekleyin.
 - **Katman 4B — Ingress `pathType: Exact`:** `/search/query/items` isteği `Ingress/search-ingress` (`path: /search/query`, `pathType: Exact`) yüzünden `404` alır. `pathType: Prefix` yapın.
 
 ### Zincir 5: `telemetry-agent` DaemonSet (`pulse-jobs` → `pulse-core`)
@@ -36,5 +36,5 @@ Bu lab **5 çok katmanlı zincir (10 kök neden)** içerir. Her zincirde **A kat
 1. **Chain 1 (`/checkout/pay`):** Raise/remove `proxy-read-timeout: "1"` on `Ingress/checkout-ingress` (1A), then fix `Service/fraud-engine` `targetPort: 9090 -> 8080` (1B).
 2. **Chain 2 (`/session/check`):** Mount an `emptyDir` at `/tmp` on `seed-session` while preserving `readOnlyRootFilesystem: true` (2A), then update `Secret/session-secret` `api-key` to `"pulse-prod-key-44"` (2B).
 3. **Chain 3 (`audit-archiver`):** Lower `audit-archiver` memory requests/limits within `LimitRange/jobs-limits` (`<= 128Mi`) (3A), then fix `Role/audit-writer-role` `apiGroups: ["apps"] -> [""]` for `configmaps` (3B).
-4. **Chain 4 (`/search/query/items`):** Increase `search-api` `livenessProbe.initialDelaySeconds` above the 7s warmup (4A), then change `Ingress/search-ingress` `pathType: Exact -> Prefix` (4B).
+4. **Chain 4 (`/search/query/items`):** Increase `search-api` `livenessProbe.initialDelaySeconds` above the 15s warmup (4A), then change `Ingress/search-ingress` `pathType: Exact -> Prefix` (4B).
 5. **Chain 5 (`telemetry-agent`):** Change DaemonSet toleration `effect: NoSchedule -> NoExecute` (5A), then add label `tier: agent` to `DaemonSet/telemetry-agent` pod template to satisfy `NetworkPolicy/pulse-core-ingress` (5B).
