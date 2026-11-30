@@ -1,0 +1,219 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: session-secret
+  namespace: {{ .Values.namespaces.edge }}
+type: Opaque
+stringData:
+  api-key: "pulse-staging-key"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: session-store
+  namespace: {{ .Values.namespaces.core }}
+  labels:
+    app: session-store
+spec:
+  replicas: {{ .Values.sessionStore.replicaCount }}
+  selector:
+    matchLabels:
+      app: session-store
+  template:
+    metadata:
+      labels:
+        app: session-store
+    spec:
+      initContainers:
+        - name: seed-session
+          image: {{ .Values.sessionStore.image }}
+          command: ["python3", "-c"]
+          args:
+            - |
+              with open("/tmp/seed.lock", "w") as f:
+                  f.write("ready\n")
+          securityContext:
+            readOnlyRootFilesystem: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 50m
+              memory: 32Mi
+      containers:
+        - name: session-store
+          image: {{ .Values.sessionStore.image }}
+          command: ["python3", "-c"]
+          args:
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              EXPECTED = "pulse-prod-key-44"
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self._send(200, {"status": "ok"})
+                          return
+                      token = self.headers.get("X-Session-Key", "")
+                      if token != EXPECTED:
+                          self._send(401, {"status": "unauthorized", "detail": "invalid api-key"})
+                          return
+                      self._send(200, {"session": "valid", "tier": "prod"})
+
+                  def _send(self, code, payload):
+                      raw = json.dumps(payload).encode()
+                      self.send_response(code)
+                      self.send_header("Content-Type", "application/json")
+                      self.send_header("Content-Length", str(len(raw)))
+                      self.end_headers()
+                      self.wfile.write(raw)
+
+                  def log_message(self, *args):
+                      return
+
+              ThreadingHTTPServer(("0.0.0.0", {{ .Values.sessionStore.port }}), Handler).serve_forever()
+          ports:
+            - containerPort: {{ .Values.sessionStore.port }}
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.sessionStore.port }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.sessionStore.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: session-store
+  namespace: {{ .Values.namespaces.core }}
+  labels:
+    app: session-store
+spec:
+  selector:
+    app: session-store
+  ports:
+    - name: http
+      port: {{ .Values.sessionStore.port }}
+      targetPort: {{ .Values.sessionStore.port }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: session-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: session-api
+spec:
+  replicas: {{ .Values.sessionApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: session-api
+  template:
+    metadata:
+      labels:
+        app: session-api
+    spec:
+      containers:
+        - name: session-api
+          image: {{ .Values.sessionApi.image }}
+          command: ["python3", "-c"]
+          args:
+            - |
+              import json, os, urllib.error, urllib.request
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              STORE_URL = os.environ["STORE_URL"]
+              API_KEY = os.environ["SESSION_API_KEY"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def _send(self, code, payload):
+                      raw = json.dumps(payload).encode()
+                      self.send_response(code)
+                      self.send_header("Content-Type", "application/json")
+                      self.send_header("Content-Length", str(len(raw)))
+                      self.end_headers()
+                      self.wfile.write(raw)
+
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self._send(200, {"status": "ok"})
+                          return
+                      if self.path.startswith("/session/check"):
+                          req = urllib.request.Request(
+                              f"{STORE_URL}/verify",
+                              headers={"X-Session-Key": API_KEY},
+                          )
+                          try:
+                              with urllib.request.urlopen(req, timeout=2) as r:
+                                  data = json.loads(r.read().decode())
+                              self._send(200, {"gateway": "ok", "store": data})
+                          except urllib.error.HTTPError as e:
+                              self._send(e.code, {"gateway": "auth-rejected", "detail": e.read().decode()})
+                          except Exception as exc:
+                              self._send(503, {"gateway": "error", "detail": str(exc)})
+                          return
+                      self._send(404, {"error": "not found"})
+
+                  def log_message(self, *args):
+                      return
+
+              ThreadingHTTPServer(("0.0.0.0", {{ .Values.sessionApi.port }}), Handler).serve_forever()
+          env:
+            - name: STORE_URL
+              value: {{ .Values.sessionApi.storeUrl | quote }}
+            - name: SESSION_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: session-secret
+                  key: api-key
+          ports:
+            - containerPort: {{ .Values.sessionApi.port }}
+              name: http
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.sessionApi.port }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.sessionApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: session-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: session-api
+spec:
+  selector:
+    app: session-api
+  ports:
+    - name: http
+      port: {{ .Values.sessionApi.port }}
+      targetPort: {{ .Values.sessionApi.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: session-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: {{ .Values.global.ingressClassName }}
+  rules:
+    - host: {{ .Values.global.ingressHost }}
+      http:
+        paths:
+          - path: /session
+            pathType: Prefix
+            backend:
+              service:
+                name: session-api
+                port:
+                  number: {{ .Values.sessionApi.port }}
