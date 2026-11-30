@@ -1,0 +1,4 @@
+global:
+  ingressHost: pulse.local
+  ingressClassName: nginx
+  registry: docker.io

@@ -1,0 +1,18 @@
+# StratoPulse v1.0 — Reference Solution Values
+# See SOLUTION.md for exact root causes and template/live patches across all 5 chains.
+global:
+  ingressHost: pulse.local
+  ingressClassName: nginx
+  registry: docker.io
+
+auditArchiver:
+  replicaCount: 1
+  image: python:3.11-alpine
+  intervalSeconds: 15
+  resources:
+    requests:
+      cpu: 20m
+      memory: 48Mi
+    limits:
+      cpu: 100m
+      memory: 96Mi
