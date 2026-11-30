@@ -87,7 +87,7 @@ spec:
               role: jobs
           podSelector:
             matchLabels:
-              tier: agent
+              app: telemetry-agent
       ports:
         - protocol: TCP
           port: 8080
