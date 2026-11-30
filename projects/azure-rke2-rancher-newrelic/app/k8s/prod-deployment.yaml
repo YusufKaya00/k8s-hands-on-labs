@@ -33,7 +33,7 @@ spec:
         runAsUser: 1000
       containers:
         - name: demo-web
-          image: <ACR_ADI>.azurecr.io/demo-web:latest
+          image: docker.io/yusufk00/applove:v1
           imagePullPolicy: Always
           ports:
             - name: http
