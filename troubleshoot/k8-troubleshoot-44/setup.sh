@@ -54,6 +54,10 @@ else
   INGRESS_HOST="pulse.local"
 fi
 
+echo ""
+echo ">>> Waiting for NGINX Ingress Controller admission webhook pod to become Ready..."
+kubectl -n ingress-nginx wait --for=condition=Ready pod -l app.kubernetes.io/component=controller --timeout=120s || true
+
 TAINT_NODE=$(kubectl get nodes -o jsonpath='{.items[1].metadata.name}' 2>/dev/null || true)
 if [[ -z "$TAINT_NODE" ]]; then
   TAINT_NODE=$(kubectl get nodes -o jsonpath='{.items[0].metadata.name}' 2>/dev/null || true)
