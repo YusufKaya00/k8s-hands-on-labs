@@ -42,7 +42,7 @@ catalogApi:
     path: /catalog
     pathType: Prefix
   serviceSelectorApp: catalog-api
-  readinessPath: /readyz
+  readinessPath: /healthz
   resources:
     requests:
       cpu: 50m
