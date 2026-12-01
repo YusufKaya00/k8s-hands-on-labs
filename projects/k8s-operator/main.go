@@ -3,8 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
@@ -12,10 +10,11 @@ import (
 )
 
 func main() {
-	
-
 	loadingRules := clientcmd.NewDefaultClientConfigLoadingRules()
-    config, err := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, &clientcmd.ConfigOverrides{}).ClientConfig()
+	config, err := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, &clientcmd.ConfigOverrides{}).ClientConfig()
+	if err != nil {
+		panic(err.Error())
+	}
 
 	clientset, err := kubernetes.NewForConfig(config)
 	if err != nil {
@@ -31,4 +30,4 @@ func main() {
 	for _, pod := range pods.Items {
 		fmt.Printf("Pod Name: %s, Namespace: %s, Phase: %s\n", pod.Name, pod.Namespace, pod.Status.Phase)
 	}
-}	
+}
