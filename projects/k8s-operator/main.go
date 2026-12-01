@@ -12,8 +12,7 @@ import (
 )
 
 func main() {
-	home, _ := os.UserHomeDir()
-	kubeconfig := filepath.Join(home, ".kube", "config")
+	
 
 	loadingRules := clientcmd.NewDefaultClientConfigLoadingRules()
     config, err := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, &clientcmd.ConfigOverrides{}).ClientConfig()
