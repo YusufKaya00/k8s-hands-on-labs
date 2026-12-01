@@ -41,7 +41,7 @@ catalogApi:
   ingress:
     path: /catalog
     pathType: Prefix
-  serviceSelectorApp: catalog-service
+  serviceSelectorApp: catalog-api
   readinessPath: /readyz
   resources:
     requests:
