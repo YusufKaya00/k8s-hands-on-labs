@@ -106,7 +106,7 @@ opsGovernance:
 
 nodeInspector:
   tolerationKey: dedicated
-  tolerationValue: monitoring
+  tolerationValue: ops
   tolerationEffect: NoSchedule
   resources:
     requests:
