@@ -15,10 +15,8 @@ func main() {
 	home, _ := os.UserHomeDir()
 	kubeconfig := filepath.Join(home, ".kube", "config")
 
-	config, err := clientcmd.BuildConfigFromFlags("", kubeconfig)
-	if err != nil {
-		panic(err.Error())
-	}
+	loadingRules := clientcmd.NewDefaultClientConfigLoadingRules()
+    config, err := clientcmd.NewNonInteractiveDeferredLoadingClientConfig(loadingRules, &clientcmd.ConfigOverrides{}).ClientConfig()
 
 	clientset, err := kubernetes.NewForConfig(config)
 	if err != nil {
