@@ -1,0 +1,116 @@
+global:
+  host: nexusgrid.local
+  ingressClassName: nginx
+  image: python:3.11-alpine
+
+namespaces:
+  web: grid-web
+  data: grid-data
+  ops: grid-ops
+
+orderApi:
+  replicas: 1
+  port: 8080
+  ingress:
+    path: /orders
+    pathType: Prefix
+  ledgerUrl: "http://ledger-svc.grid-data.svc.cluster.local:8080/balance"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+ledgerApi:
+  replicas: 1
+  port: 8080
+  networkPolicyPort: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+catalogApi:
+  replicas: 1
+  port: 8080
+  ingress:
+    path: /catalog
+    pathType: Prefix
+  serviceSelectorApp: catalog-api
+  readinessPath: /healthz
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+cacheProxy:
+  replicas: 1
+  port: 8080
+  ingress:
+    path: /cache
+    pathType: Prefix
+  targetHost: "cache-node-0.cache-headless.grid-data.svc.cluster.local"
+  targetPort: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+cacheNode:
+  replicas: 1
+  port: 8080
+  serviceName: cache-headless
+  headlessServiceName: cache-headless
+  cacheMountPath: /var/cache/grid
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+reportSync:
+  replicas: 1
+  rbacVerbs:
+    - get
+    - list
+    - patch
+    - update
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+opsGovernance:
+  quota:
+    requestsCpu: 250m
+    limitsCpu: 500m
+    requestsMemory: 128Mi
+    limitsMemory: 256Mi
+
+nodeInspector:
+  tolerationKey: dedicated
+  tolerationValue: ops
+  tolerationEffect: NoSchedule
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
