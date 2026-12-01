@@ -57,7 +57,7 @@ cacheProxy:
   ingress:
     path: /cache
     pathType: Prefix
-  targetHost: "cache-node-0.cache-headless.grid-data.svc.cluster.local"
+  targetHost: "cache-headless.grid-data.svc.cluster.local"
   targetPort: 8080
   resources:
     requests:
