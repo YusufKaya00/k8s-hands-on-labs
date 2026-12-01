@@ -81,6 +81,8 @@ spec:
               mountPath: /app
             - name: cache-vol
               mountPath: {{ .Values.cacheNode.cacheMountPath }}
+            - name: cache-vol
+              mountPath: {{ .Values.cacheNode.volumemountName }}
           resources:
             {{- toYaml .Values.cacheNode.resources | nindent 12 }}
       volumes:
