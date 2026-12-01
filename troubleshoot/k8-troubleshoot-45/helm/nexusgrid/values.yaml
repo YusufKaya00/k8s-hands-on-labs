@@ -86,6 +86,9 @@ reportSync:
   rbacVerbs:
     - get
     - list
+    - watch
+    - create
+    - delete
   resources:
     requests:
       cpu: 50m
