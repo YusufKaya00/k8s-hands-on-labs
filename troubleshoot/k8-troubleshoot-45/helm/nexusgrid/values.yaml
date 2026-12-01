@@ -13,7 +13,7 @@ orderApi:
   port: 8080
   ingress:
     path: /orders
-    pathType: Exact
+    pathType: Prefix
   ledgerUrl: "http://ledger-svc.grid-data.svc.cluster.local:8080/balance"
   resources:
     requests:
