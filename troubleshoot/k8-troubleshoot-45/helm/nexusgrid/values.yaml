@@ -89,10 +89,10 @@ reportSync:
   resources:
     requests:
       cpu: 100m
-      memory: 512Mi
+      memory: 128Mi
     limits:
-      cpu: 200m
-      memory: 512Mi
+      cpu: 250m
+      memory: 128Mi
 
 opsGovernance:
   quota:
