@@ -2,7 +2,7 @@ NUMBER_OF_MEMBERS = 8
 OS_DISTRO = "generic"
 OS_VERSION = "ubuntu2004"
 MEMBER_HOSTNAME_PREFIX = "node"
-CLUSTER_RANGE = "10.10.10.1"
+CLUSTER_RANGE = "192.168.56.1"
 
 Vagrant.configure(2) do |config|
   (1..NUMBER_OF_MEMBERS).each do |i|
