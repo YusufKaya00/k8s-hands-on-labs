@@ -31,7 +31,7 @@ metadata:
   name: sync-status
   namespace: {{ .Values.namespaces.ops }}
 data:
-  state: pending
+  state: synced
 ---
 apiVersion: v1
 kind: ServiceAccount
