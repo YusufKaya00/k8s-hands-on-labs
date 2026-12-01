@@ -26,7 +26,7 @@ orderApi:
 ledgerApi:
   replicas: 1
   port: 8080
-  networkPolicyPort: 9090
+  networkPolicyPort: 8080
   resources:
     requests:
       cpu: 50m
