@@ -126,7 +126,7 @@ opsLimits:
 
 configWatcher:
   replicaCount: 1
-  serviceAccountName: watcher-admin-sa
+  serviceAccountName: config-watcher-sa
   pollIntervalSeconds: 15
   resources:
     requests:
