@@ -187,7 +187,7 @@ metadata:
   name: upload-ingress
   namespace: {{ .Values.namespaces.edge }}
   annotations:
-    nginx.ingress.kubernetes.io/proxy-body-size: "256k"
+    nginx.ingress.kubernetes.io/proxy-body-size: "10m"
 spec:
   ingressClassName: {{ .Values.uploadApi.ingress.className }}
   rules:
