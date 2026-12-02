@@ -16,7 +16,7 @@ gatewayApi:
     targetPort: 8080
   ingress:
     enabled: true
-    className: traefik
+    className: nginx
     path: /pricing
     pathType: Prefix
   resources:
