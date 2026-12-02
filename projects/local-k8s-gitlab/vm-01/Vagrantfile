@@ -1,28 +1,63 @@
-NUMBER_OF_MEMBERS = 8
+# Vagrantfile
+NUMBER_OF_MEMBERS = 4
 OS_DISTRO = "cloud-image"
 OS_VERSION = "debian13"
-MEMBER_HOSTNAME_PREFIX = "node"
-CLUSTER_RANGE = "192.168.56.1"
+MEMBER_HOSTNAME_PREFIX = "worker-"
+CLUSTER_RANGE_PREFIX = "192.168.56."  # son okteti i ile birleştireceğiz
 
-Vagrant.configure(2) do |config|
+Vagrant.configure("2") do |config|
+  config.ssh.insert_key = false
+  config.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+
+  config.vm.define "master-1" do |comtest1|
+    comtest1.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+    comtest1.vm.hostname = "master-1"
+    comtest1.vm.network "private_network", ip: "192.168.56.10"
+  end
+
+   config.vm.define "master-2" do |comtest1|
+    comtest1.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+    comtest1.vm.hostname = "master-2"
+    comtest1.vm.network "private_network", ip: "192.168.56.11"
+  end
+
+
+   config.vm.define "master-3" do |comtest1|
+    comtest1.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+    comtest1.vm.hostname = "master-3"
+    comtest1.vm.network "private_network", ip: "192.168.56.12"
+  end
+  
+  config.vm.define "gitlab-runner" do |comtest1|
+    comtest1.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+    comtest1.vm.hostname = "gitlab-runner"
+    comtest1.vm.network "private_network", ip: "192.168.56.13"
+  end
+
   (1..NUMBER_OF_MEMBERS).each do |i|
-    config.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
-
-    config.vm.provider "virtualbox" do |v|
-      v.linked_clone = true
-      v.memory = 2048
-      v.cpus = 2
-    end
     config.vm.define "#{MEMBER_HOSTNAME_PREFIX}#{i}" do |node|
-      ## debian için
-      #node.vm.provision "shell", inline: 'echo "vagrant:vagrant" | chpasswd'
       node.vm.hostname = "#{MEMBER_HOSTNAME_PREFIX}#{i}"
-      node.vm.network "private_network", ip: "#{CLUSTER_RANGE}#{i}"
+      node.vm.network "private_network", ip: "#{CLUSTER_RANGE_PREFIX}#{14+i}"
+
+      node.ssh.username = "vagrant"
+      node.ssh.insert_key = false
+
+      # provider ayarları
+      node.vm.provider "virtualbox" do |vb|
+        vb.memory = 2048
+        vb.cpus = 2
+        vb.linked_clone = true
+      end
+
       node.vm.provision "shell", inline: <<-SHELL
-          sed -i 's/PasswordAuthentication no/PasswordAuthentication yes/g' /etc/ssh/sshd_config   
-          hostname -I
-          systemctl restart ssh 
-     SHELL
+        set -eux
+
+        sed -i 's/^#PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || true
+        sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config || true
+        systemctl restart ssh || systemctl restart sshd || true
+
+       
+      SHELL
     end
   end
 end
