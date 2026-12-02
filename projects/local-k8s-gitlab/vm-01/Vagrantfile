@@ -1,6 +1,6 @@
 # Vagrantfile
 NUMBER_OF_MEMBERS = 4
-OS_DISTRO = "cloud-image"
+OS_DISTRO = "generic"
 OS_VERSION = "debian13"
 MEMBER_HOSTNAME_PREFIX = "worker-"
 CLUSTER_RANGE_PREFIX = "192.168.56."  
