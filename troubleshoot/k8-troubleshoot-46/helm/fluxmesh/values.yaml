@@ -45,7 +45,7 @@ uploadApi:
   securityContext:
     runAsNonRoot: true
     runAsUser: 0
-    allowPrivilegeEscalation: false
+    allowPrivilegeEscalation: true
   resources:
     requests:
       cpu: 50m
