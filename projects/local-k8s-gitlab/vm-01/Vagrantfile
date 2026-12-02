@@ -1,5 +1,5 @@
 NUMBER_OF_MEMBERS = 8
-OS_DISTRO = "generic"
+OS_DISTRO = "cloud-image"
 OS_VERSION = "debian13"
 MEMBER_HOSTNAME_PREFIX = "node"
 CLUSTER_RANGE = "192.168.56.1"
