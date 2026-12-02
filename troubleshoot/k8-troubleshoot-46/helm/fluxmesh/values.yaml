@@ -43,7 +43,7 @@ uploadApi:
     path: /upload
     pathType: Prefix
   securityContext:
-    runAsNonRoot: true
+    runAsNonRoot: false
     runAsUser: 1000
     allowPrivilegeEscalation: true
   resources:
