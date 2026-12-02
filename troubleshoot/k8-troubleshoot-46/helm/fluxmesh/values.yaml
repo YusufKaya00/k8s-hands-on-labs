@@ -44,7 +44,7 @@ uploadApi:
     pathType: Prefix
   securityContext:
     runAsNonRoot: true
-    runAsUser: 0
+    runAsUser: 1000
     allowPrivilegeEscalation: true
   resources:
     requests:
