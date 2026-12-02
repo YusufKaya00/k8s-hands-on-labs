@@ -1,0 +1,305 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pricing-api
+  namespace: {{ .Values.namespaces.core }}
+  labels:
+    app: pricing-api
+spec:
+  replicas: {{ .Values.pricingApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: pricing-api
+  template:
+    metadata:
+      labels:
+        app: pricing-api
+    spec:
+      containers:
+        - name: pricing-api
+          image: {{ .Values.global.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.pricingApi.service.containerPort }}
+          command:
+            - python3
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              class H(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/quote":
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({"service": "pricing-api", "currency": "USD", "quote": 42.50}).encode())
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", {{ .Values.pricingApi.service.containerPort }}), H).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.pricingApi.probes.path }}
+              port: {{ .Values.pricingApi.service.containerPort }}
+            initialDelaySeconds: {{ .Values.pricingApi.probes.initialDelaySeconds }}
+            periodSeconds: {{ .Values.pricingApi.probes.periodSeconds }}
+          resources:
+            {{- toYaml .Values.pricingApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pricing-svc
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  type: {{ .Values.pricingApi.service.type }}
+  selector:
+    app: pricing-api
+  ports:
+    - name: http
+      port: {{ .Values.pricingApi.service.port }}
+      targetPort: 8081
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: stock-db-secret
+  namespace: {{ .Values.namespaces.core }}
+type: Opaque
+stringData:
+  DB_API_KEY: {{ .Values.stockDb.apiKey | quote }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: stock-db
+  namespace: {{ .Values.namespaces.core }}
+  labels:
+    app: stock-db
+spec:
+  serviceName: stock-db
+  replicas: {{ .Values.stockDb.replicaCount }}
+  selector:
+    matchLabels:
+      app: stock-db
+  template:
+    metadata:
+      labels:
+        app: stock-db
+    spec:
+      containers:
+        - name: stock-db
+          image: {{ .Values.global.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: DB_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stock-db-secret
+                  key: DB_API_KEY
+          ports:
+            - containerPort: {{ .Values.stockDb.service.port }}
+          command:
+            - python3
+            - -c
+            - |
+              import json, os
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              EXPECTED = os.environ.get("DB_API_KEY", "")
+
+              class H(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/items":
+                          if self.headers.get("X-Api-Key", "") != EXPECTED:
+                              self.send_response(401)
+                              self.end_headers()
+                              self.wfile.write(b'{"error":"unauthorized"}')
+                              return
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({"items": ["sku-101", "sku-204"]}).encode())
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", {{ .Values.stockDb.service.port }}), H).serve_forever()
+          resources:
+            {{- toYaml .Values.stockDb.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stock-db
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  type: {{ .Values.stockDb.service.type }}
+  selector:
+    app: stock-db
+  ports:
+    - name: http
+      port: {{ .Values.stockDb.service.port }}
+      targetPort: {{ .Values.stockDb.service.port }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-api
+  namespace: {{ .Values.namespaces.core }}
+  labels:
+    app: inventory-api
+spec:
+  replicas: {{ .Values.inventoryApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: inventory-api
+  template:
+    metadata:
+      labels:
+        app: inventory-api
+    spec:
+      containers:
+        - name: inventory-api
+          image: {{ .Values.global.image }}
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: STOCK_DB_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: stock-db-secret
+                  key: DB_TOKEN
+          ports:
+            - containerPort: {{ .Values.inventoryApi.service.targetPort }}
+          command:
+            - python3
+            - -c
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              KEY = os.environ.get("STOCK_DB_KEY", "")
+
+              class H(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path.startswith("/inventory/items"):
+                          try:
+                              req = urllib.request.Request(
+                                  "http://stock-db.{{ .Values.namespaces.core }}.svc.cluster.local:{{ .Values.stockDb.service.port }}/items",
+                                  headers={"X-Api-Key": KEY},
+                              )
+                              with urllib.request.urlopen(req, timeout=3) as r:
+                                  body = r.read()
+                                  self.send_response(r.status)
+                                  self.send_header("Content-Type", "application/json")
+                                  self.end_headers()
+                                  self.wfile.write(body)
+                          except Exception as e:
+                              self.send_response(502)
+                              self.end_headers()
+                              self.wfile.write(json.dumps({"error": str(e)}).encode())
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", {{ .Values.inventoryApi.service.targetPort }}), H).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.inventoryApi.probes.path }}
+              port: {{ .Values.inventoryApi.service.targetPort }}
+            initialDelaySeconds: {{ .Values.inventoryApi.probes.initialDelaySeconds }}
+            periodSeconds: {{ .Values.inventoryApi.probes.periodSeconds }}
+          resources:
+            {{- toYaml .Values.inventoryApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-svc
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  type: {{ .Values.inventoryApi.service.type }}
+  selector:
+    app: inventory-api
+  ports:
+    - name: http
+      port: {{ .Values.inventoryApi.service.port }}
+      targetPort: {{ .Values.inventoryApi.service.targetPort }}
+---
+{{- if .Values.inventoryApi.ingress.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: inventory-ingress
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  ingressClassName: {{ .Values.inventoryApi.ingress.className }}
+  rules:
+    - host: {{ .Values.global.host }}
+      http:
+        paths:
+          - path: {{ .Values.inventoryApi.ingress.path }}
+            pathType: {{ .Values.inventoryApi.ingress.pathType }}
+            backend:
+              service:
+                name: inventory-svc
+                port:
+                  number: {{ .Values.inventoryApi.service.port }}
+{{- end }}
+---
+{{- if .Values.inventoryApi.networkPolicy.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: inventory-egress-netpol
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  podSelector:
+    matchLabels:
+      app: inventory-api
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: stock-db
+      ports:
+        - protocol: TCP
+          port: {{ .Values.inventoryApi.networkPolicy.stockDbPort }}
+{{- if .Values.inventoryApi.networkPolicy.allowDnsEgress }}
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- end }}
+{{- end }}

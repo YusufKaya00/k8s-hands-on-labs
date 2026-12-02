@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespaces.edge }}
+  labels:
+    kubernetes.io/metadata.name: {{ .Values.namespaces.edge }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespaces.core }}
+  labels:
+    kubernetes.io/metadata.name: {{ .Values.namespaces.core }}
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.namespaces.ops }}
+  labels:
+    kubernetes.io/metadata.name: {{ .Values.namespaces.ops }}
+---
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: ops-container-limits
+  namespace: {{ .Values.namespaces.ops }}
+spec:
+  limits:
+    - type: Container
+      max:
+        cpu: {{ .Values.opsLimits.maxCpu }}
+        memory: {{ .Values.opsLimits.maxMemory }}
+      default:
+        cpu: {{ .Values.opsLimits.defaultCpu }}
+        memory: {{ .Values.opsLimits.defaultMemory }}
+      defaultRequest:
+        cpu: {{ .Values.opsLimits.defaultRequestCpu }}
+        memory: {{ .Values.opsLimits.defaultRequestMemory }}
