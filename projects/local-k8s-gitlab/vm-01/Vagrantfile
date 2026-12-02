@@ -3,37 +3,98 @@ NUMBER_OF_MEMBERS = 4
 OS_DISTRO = "cloud-image"
 OS_VERSION = "debian13"
 MEMBER_HOSTNAME_PREFIX = "worker-"
-CLUSTER_RANGE_PREFIX = "192.168.56."  # son okteti i ile birleştireceğiz
+CLUSTER_RANGE_PREFIX = "192.168.56."  
 
 Vagrant.configure("2") do |config|
   config.ssh.insert_key = false
   config.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
 
-  config.vm.define "master-1" do |comtest1|
-    comtest1.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
-    comtest1.vm.hostname = "master-1"
-    comtest1.vm.network "private_network", ip: "192.168.56.10"
-  end
-
-   config.vm.define "master-2" do |comtest1|
-    comtest1.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
-    comtest1.vm.hostname = "master-2"
-    comtest1.vm.network "private_network", ip: "192.168.56.11"
-  end
-
-
-   config.vm.define "master-3" do |comtest1|
-    comtest1.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
-    comtest1.vm.hostname = "master-3"
-    comtest1.vm.network "private_network", ip: "192.168.56.12"
-  end
   
-  config.vm.define "gitlab-runner" do |comtest1|
-    comtest1.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
-    comtest1.vm.hostname = "gitlab-runner"
-    comtest1.vm.network "private_network", ip: "192.168.56.13"
+  DEFAULT_MEMORY = 2048
+  DEFAULT_CPUS = 2
+
+
+  config.vm.define "master-1" do |m|
+    m.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+    m.vm.hostname = "master-1"
+    m.vm.network "private_network", ip: "192.168.56.10"
+
+    m.vm.provider "virtualbox" do |vb|
+      vb.name = "master-1"
+      vb.memory = DEFAULT_MEMORY
+      vb.cpus = DEFAULT_CPUS
+      vb.linked_clone = true
+    end
+
+    # nopsass ekele ansible bağlansın rahat diye
+    m.vm.provision "shell", inline: <<-SHELL
+      set -eux
+      echo 'vagrant ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vagrant-nopasswd
+      chmod 0440 /etc/sudoers.d/vagrant-nopasswd || true
+    SHELL
   end
 
+ 
+  config.vm.define "master-2" do |m|
+    m.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+    m.vm.hostname = "master-2"
+    m.vm.network "private_network", ip: "192.168.56.11"
+
+    m.vm.provider "virtualbox" do |vb|
+      vb.name = "master-2"
+      vb.memory = DEFAULT_MEMORY
+      vb.cpus = DEFAULT_CPUS
+      vb.linked_clone = true
+    end
+
+    m.vm.provision "shell", inline: <<-SHELL
+      set -eux
+      echo 'vagrant ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vagrant-nopasswd
+      chmod 0440 /etc/sudoers.d/vagrant-nopasswd || true
+    SHELL
+  end
+
+  # --- Master 3
+  config.vm.define "master-3" do |m|
+    m.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+    m.vm.hostname = "master-3"
+    m.vm.network "private_network", ip: "192.168.56.12"
+
+    m.vm.provider "virtualbox" do |vb|
+      vb.name = "master-3"
+      vb.memory = DEFAULT_MEMORY
+      vb.cpus = DEFAULT_CPUS
+      vb.linked_clone = true
+    end
+
+    m.vm.provision "shell", inline: <<-SHELL
+      set -eux
+      echo 'vagrant ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vagrant-nopasswd
+      chmod 0440 /etc/sudoers.d/vagrant-nopasswd || true
+    SHELL
+  end
+
+  # --- GitLab Runner
+  config.vm.define "gitlab-runner" do |g|
+    g.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
+    g.vm.hostname = "gitlab-runner"
+    g.vm.network "private_network", ip: "192.168.56.13"
+
+    g.vm.provider "virtualbox" do |vb|
+      vb.name = "gitlab-runner"
+      vb.memory = 1024
+      vb.cpus = 1
+      vb.linked_clone = true
+    end
+
+    g.vm.provision "shell", inline: <<-SHELL
+      set -eux
+      echo 'vagrant ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vagrant-nopasswd
+      chmod 0440 /etc/sudoers.d/vagrant-nopasswd || true
+    SHELL
+  end
+
+  # --- Workers (loop)
   (1..NUMBER_OF_MEMBERS).each do |i|
     config.vm.define "#{MEMBER_HOSTNAME_PREFIX}#{i}" do |node|
       node.vm.hostname = "#{MEMBER_HOSTNAME_PREFIX}#{i}"
@@ -42,21 +103,18 @@ Vagrant.configure("2") do |config|
       node.ssh.username = "vagrant"
       node.ssh.insert_key = false
 
-      # provider ayarları
       node.vm.provider "virtualbox" do |vb|
-        vb.memory = 2048
-        vb.cpus = 2
+        vb.name = "#{MEMBER_HOSTNAME_PREFIX}#{i}"
+        vb.memory = DEFAULT_MEMORY
+        vb.cpus = DEFAULT_CPUS
         vb.linked_clone = true
       end
 
       node.vm.provision "shell", inline: <<-SHELL
         set -eux
-
-        sed -i 's/^#PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config || true
-        sed -i 's/^PasswordAuthentication no/PasswordAuthentication yes/' /etc/ssh/sshd_config || true
         systemctl restart ssh || systemctl restart sshd || true
-
-       
+        echo 'vagrant ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vagrant-nopasswd
+        chmod 0440 /etc/sudoers.d/vagrant-nopasswd || true
       SHELL
     end
   end
