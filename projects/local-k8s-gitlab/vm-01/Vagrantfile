@@ -1,7 +1,7 @@
 # Vagrantfile
 NUMBER_OF_MEMBERS = 4
-OS_DISTRO = "generic"
-OS_VERSION = "debian13"
+OS_DISTRO = "ubuntu"
+OS_VERSION = "jammy64"
 MEMBER_HOSTNAME_PREFIX = "worker-"
 CLUSTER_RANGE_PREFIX = "192.168.56."  
 
