@@ -103,7 +103,6 @@ inventoryApi:
     pathType: Prefix
   networkPolicy:
     enabled: true
-    allowDnsEgress: false
     stockDbPort: 8080
   resources:
     requests:
