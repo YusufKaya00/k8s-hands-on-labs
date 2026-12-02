@@ -185,7 +185,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: stock-db-secret
-                  key: DB_TOKEN
+                  key: DB_API_KEY
           ports:
             - containerPort: {{ .Values.inventoryApi.service.targetPort }}
           command:
