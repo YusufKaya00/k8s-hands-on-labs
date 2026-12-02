@@ -38,3 +38,4 @@ Vagrant.configure("2") do |config|
       chmod 0440 /etc/sudoers.d/vagrant-nopasswd || true
     SHELL
   end
+end
