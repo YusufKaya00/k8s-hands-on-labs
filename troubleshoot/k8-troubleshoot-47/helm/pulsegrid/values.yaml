@@ -56,7 +56,7 @@ reportApi:
     runAsUser: 1000
     readOnlyRootFilesystem: true
   env:
-    reportDelaySeconds: "11"
+    reportDelaySeconds: "12"
   resources:
     requests:
       cpu: 50m
