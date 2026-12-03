@@ -23,7 +23,7 @@ ordersApi:
     pathType: Prefix
   probes:
     readiness:
-      path: /health
+      path: /readyz
       initialDelaySeconds: 2
       periodSeconds: 5
     liveness:
