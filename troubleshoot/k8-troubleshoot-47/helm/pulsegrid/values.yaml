@@ -115,13 +115,13 @@ auditSync:
     pollIntervalSeconds: "1"
   resources:
     requests:
-      cpu: 50m
-      memory: 32Mi
+      cpu: 100m
+      memory: 60Mi
     limits:
-      cpu: 50m
-      memory: 32Mi
+      cpu: 200m
+      memory: 128Mi
   quota:
-    requestsCpu: "50m"
-    requestsMemory: "32Mi"
-    limitsCpu: "50m"
-    limitsMemory: "32Mi"
+    requestsCpu: "1000m"
+    requestsMemory: "600Mi"
+    limitsCpu: "2500m"
+    limitsMemory: "1280Mi"
