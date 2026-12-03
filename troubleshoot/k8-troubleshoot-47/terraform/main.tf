@@ -11,7 +11,7 @@ provider "kind" {}
 
 resource "kind_cluster" "pulsegrid" {
   name           = "pulsegrid-47"
-  wait_for_ready = true
+  wait_for_ready = false
 
   kind_config {
     kind        = "Cluster"
