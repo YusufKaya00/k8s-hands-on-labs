@@ -145,12 +145,13 @@ spec:
               HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
           resources:
             {{- toYaml .Values.reportApi.resources | nindent 12 }}
-          volumes:
-            - name: report-cache
-              emptyDir: {}
-      volumeMounts:
-          - name: report-cache
-            mountPath: /tmp
+    
+          volumeMounts:
+           - name: report-cache
+             mountPath: /tmp
+      volumes:
+        - name: report-cache
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
