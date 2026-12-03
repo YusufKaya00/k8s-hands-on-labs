@@ -65,7 +65,7 @@ metadata:
   namespace: {{ .Values.namespaces.edge }}
 spec:
   selector:
-    app: order-api
+    app: orders-api
   ports:
     - port: {{ .Values.ordersApi.service.port }}
       targetPort: {{ .Values.ordersApi.service.containerPort }}
