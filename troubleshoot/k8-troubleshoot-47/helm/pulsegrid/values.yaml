@@ -112,7 +112,7 @@ auditSync:
     repository: python
     tag: "3.11-alpine"
   env:
-    pollIntervalSeconds: "10"
+    pollIntervalSeconds: "1"
   resources:
     requests:
       cpu: 100m
