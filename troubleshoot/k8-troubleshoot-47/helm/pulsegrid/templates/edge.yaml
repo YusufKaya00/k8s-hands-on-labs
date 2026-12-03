@@ -171,7 +171,7 @@ metadata:
   name: report-ingress
   namespace: {{ .Values.namespaces.edge }}
   annotations:
-    nginx.ingress.kubernetes.io/proxy-read-timeout: "10"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "12s"
 spec:
   ingressClassName: {{ .Values.reportApi.ingress.className }}
   rules:
