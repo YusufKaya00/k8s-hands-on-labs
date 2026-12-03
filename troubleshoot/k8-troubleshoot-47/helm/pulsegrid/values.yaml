@@ -123,5 +123,5 @@ auditSync:
   quota:
     requestsCpu: "100m"
     requestsMemory: "60Mi"
-    limitsCpu: "250m"
-    limitsMemory: "128Mi"
+    limitsCpu: "100m"
+    limitsMemory: "64Mi"
