@@ -75,7 +75,7 @@ ledgerApi:
     containerPort: 8080
   ingress:
     className: nginx
-    host: pulsegrid.locl
+    host: pulsegrid.local
     path: /ledger/balance
     pathType: Prefix
   env:
