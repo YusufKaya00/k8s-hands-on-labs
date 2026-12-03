@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: ops-quota
+  namespace: {{ .Values.namespaces.ops }}
+spec:
+  hard:
+    requests.cpu: {{ .Values.auditSync.quota.requestsCpu | quote }}
+    requests.memory: {{ .Values.auditSync.quota.requestsMemory | quote }}
+    limits.cpu: {{ .Values.auditSync.quota.limitsCpu | quote }}
+    limits.memory: {{ .Values.auditSync.quota.limitsMemory | quote }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: audit-targets
+  namespace: {{ .Values.namespaces.ops }}
+data:
+  targets: "orders-api,report-api,ledger-api"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: audit-sync-sa
+  namespace: {{ .Values.namespaces.ops }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: audit-sync-role
+  namespace: {{ .Values.namespaces.ops }}
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    verbs: ["watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: audit-sync-binding
+  namespace: {{ .Values.namespaces.ops }}
+subjects:
+  - kind: ServiceAccount
+    name: audit-sync-sa
+    namespace: {{ .Values.namespaces.ops }}
+roleRef:
+  kind: Role
+  name: audit-sync-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-sync
+  namespace: {{ .Values.namespaces.ops }}
+spec:
+  replicas: {{ .Values.auditSync.replicaCount }}
+  selector:
+    matchLabels:
+      app: audit-sync
+  template:
+    metadata:
+      labels:
+        app: audit-sync
+    spec:
+      serviceAccountName: {{ .Values.auditSync.serviceAccountName }}
+      containers:
+        - name: audit-sync
+          image: "{{ .Values.auditSync.image.repository }}:{{ .Values.auditSync.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: POLL_INTERVAL_SECONDS
+              value: {{ .Values.auditSync.env.pollIntervalSeconds | quote }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import os, ssl, time, urllib.request
+
+              token = open("/var/run/secrets/kubernetes.io/serviceaccount/token").read().strip()
+              ns = open("/var/run/secrets/kubernetes.io/serviceaccount/namespace").read().strip()
+              ctx = ssl.create_default_context(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+              url = f"https://kubernetes.default.svc/api/v1/namespaces/{ns}/configmaps"
+              interval = int(os.environ.get("POLL_INTERVAL_SECONDS", "10"))
+
+              while True:
+                  req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+                  try:
+                      with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
+                          print(f"SYNC_OK status={resp.status}")
+                  except Exception as exc:
+                      print(f"SYNC_ERROR {exc}")
+                  time.sleep(interval)
+          resources:
+            {{- toYaml .Values.auditSync.resources | nindent 12 }}

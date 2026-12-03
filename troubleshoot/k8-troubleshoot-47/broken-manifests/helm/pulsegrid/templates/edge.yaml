@@ -1,0 +1,270 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: orders-api
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  replicas: {{ .Values.ordersApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: orders-api
+  template:
+    metadata:
+      labels:
+        app: orders-api
+    spec:
+      containers:
+        - name: orders-api
+          image: "{{ .Values.ordersApi.image.repository }}:{{ .Values.ordersApi.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.ordersApi.service.containerPort }}
+          command: ["python3", "-c"]
+          args:
+            - |
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              import json
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path in ("/readyz", "/livez"):
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                      elif self.path.startswith("/orders/status"):
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({"service": "orders-api", "status": "operational"}).encode())
+                      else:
+                          self.send_response(404)
+                          self.end_headers()
+                  def log_message(self, format, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.ordersApi.probes.readiness.path }}
+              port: {{ .Values.ordersApi.service.containerPort }}
+            initialDelaySeconds: {{ .Values.ordersApi.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.ordersApi.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.ordersApi.probes.liveness.path }}
+              port: {{ .Values.ordersApi.service.containerPort }}
+            initialDelaySeconds: {{ .Values.ordersApi.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.ordersApi.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.ordersApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: orders-svc
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: order-api
+  ports:
+    - port: {{ .Values.ordersApi.service.port }}
+      targetPort: {{ .Values.ordersApi.service.containerPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: orders-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: {{ .Values.ordersApi.ingress.className }}
+  rules:
+    - host: {{ .Values.ordersApi.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.ordersApi.ingress.path }}
+            pathType: {{ .Values.ordersApi.ingress.pathType }}
+            backend:
+              service:
+                name: orders-svc
+                port:
+                  number: {{ .Values.ordersApi.service.port }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-api
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  replicas: {{ .Values.reportApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: report-api
+  template:
+    metadata:
+      labels:
+        app: report-api
+    spec:
+      containers:
+        - name: report-api
+          image: "{{ .Values.reportApi.image.repository }}:{{ .Values.reportApi.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.reportApi.service.containerPort }}
+          env:
+            - name: REPORT_DELAY_SECONDS
+              value: {{ .Values.reportApi.env.reportDelaySeconds | quote }}
+          securityContext:
+            {{- toYaml .Values.reportApi.securityContext | nindent 12 }}
+          command: ["python3", "-c"]
+          args:
+            - |
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              import json, os, time
+
+              with open("/tmp/report.cache", "w") as f:
+                  f.write("initialized\n")
+
+              delay = int(os.environ.get("REPORT_DELAY_SECONDS", "4"))
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path.startswith("/reports/slow"):
+                          time.sleep(delay)
+                          with open("/tmp/report.cache", "a") as f:
+                              f.write("generated\n")
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({"service": "report-api", "report": "ready"}).encode())
+                      else:
+                          self.send_response(404)
+                          self.end_headers()
+                  def log_message(self, format, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          resources:
+            {{- toYaml .Values.reportApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: report-svc
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: report-api
+  ports:
+    - port: {{ .Values.reportApi.service.port }}
+      targetPort: {{ .Values.reportApi.service.containerPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: report-ingress
+  namespace: {{ .Values.namespaces.edge }}
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "2"
+spec:
+  ingressClassName: {{ .Values.reportApi.ingress.className }}
+  rules:
+    - host: {{ .Values.reportApi.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.reportApi.ingress.path }}
+            pathType: {{ .Values.reportApi.ingress.pathType }}
+            backend:
+              service:
+                name: report-svc
+                port:
+                  number: {{ .Values.reportApi.service.port }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger-api
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  replicas: {{ .Values.ledgerApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: ledger-api
+  template:
+    metadata:
+      labels:
+        app: ledger-api
+    spec:
+      containers:
+        - name: ledger-api
+          image: "{{ .Values.ledgerApi.image.repository }}:{{ .Values.ledgerApi.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          ports:
+            - containerPort: {{ .Values.ledgerApi.service.containerPort }}
+          env:
+            - name: VAULT_URL
+              value: {{ .Values.ledgerApi.env.vaultUrl | quote }}
+            - name: REQUEST_TIMEOUT
+              value: {{ .Values.ledgerApi.env.requestTimeout | quote }}
+          command: ["python3", "-c"]
+          args:
+            - |
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              import json, os, urllib.request
+
+              vault_url = os.environ["VAULT_URL"]
+              timeout = int(os.environ.get("REQUEST_TIMEOUT", "3"))
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path.startswith("/ledger/balance"):
+                          try:
+                              with urllib.request.urlopen(vault_url, timeout=timeout) as resp:
+                                  body = resp.read().decode()
+                              self.send_response(200)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(json.dumps({"service": "ledger-api", "vault": json.loads(body)}).encode())
+                          except Exception as exc:
+                              self.send_response(502)
+                              self.end_headers()
+                              self.wfile.write(str(exc).encode())
+                      else:
+                          self.send_response(404)
+                          self.end_headers()
+                  def log_message(self, format, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          resources:
+            {{- toYaml .Values.ledgerApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ledger-svc
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: ledger-api
+  ports:
+    - port: {{ .Values.ledgerApi.service.port }}
+      targetPort: {{ .Values.ledgerApi.service.containerPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ledger-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: {{ .Values.ledgerApi.ingress.className }}
+  rules:
+    - host: {{ .Values.ledgerApi.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.ledgerApi.ingress.path }}
+            pathType: {{ .Values.ledgerApi.ingress.pathType }}
+            backend:
+              service:
+                name: ledger-svc
+                port:
+                  number: {{ .Values.ledgerApi.service.port }}
