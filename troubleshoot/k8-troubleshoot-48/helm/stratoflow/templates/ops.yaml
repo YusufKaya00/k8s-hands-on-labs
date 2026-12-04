@@ -22,7 +22,7 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: {{ .Values.metricsCollector.serviceAccountName }}
-    namespace: {{ .Values.namespaces.edge }}
+    namespace: {{ .Values.namespaces.ops }}
 roleRef:
   kind: Role
   name: metrics-collector-role
