@@ -1,0 +1,135 @@
+global:
+  environment: production
+  domain: stratoflow.local
+  imagePullPolicy: IfNotPresent
+
+namespaces:
+  edge: strato-edge
+  core: strato-core
+  ops: strato-ops
+
+checkoutApi:
+  replicaCount: 1
+  image:
+    repository: python
+    tag: "3.11-alpine"
+  service:
+    port: 80
+    containerPort: 8080
+  ingress:
+    className: nginx
+    host: stratoflow.local
+    path: /checkout
+  nodeSelector:
+    workload: edge
+  tolerations:
+    - key: dedicated
+      operator: Equal
+      value: strato-edge
+      effect: NoSchedule
+  probes:
+    readiness:
+      path: /checkout/health
+      initialDelaySeconds: 2
+      periodSeconds: 5
+    liveness:
+      path: /checkout/health
+      initialDelaySeconds: 5
+      periodSeconds: 10
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+billingApi:
+  replicaCount: 1
+  image:
+    repository: python
+    tag: "3.11-alpine"
+  service:
+    port: 80
+    containerPort: 8080
+  ingress:
+    className: nginx
+    host: stratoflow.local
+    path: /billing/summary
+    pathType: Prefix
+  config:
+    currency: USD
+    taxRegion: EU-WEST
+  probes:
+    readiness:
+      path: /billing/summary
+      port: 8080
+      initialDelaySeconds: 2
+      periodSeconds: 5
+    liveness:
+      path: /billing/summary
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+      failureThreshold: 3
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+streamApi:
+  replicaCount: 1
+  image:
+    repository: python
+    tag: "3.11-alpine"
+  service:
+    port: 80
+    containerPort: 8080
+  ingress:
+    className: nginx
+    host: stratoflow.local
+    path: /stream/latest
+    pathType: Prefix
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+cacheStore:
+  replicaCount: 1
+  image:
+    repository: python
+    tag: "3.11-alpine"
+  service:
+    port: 8080
+    containerPort: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+metricsCollector:
+  replicaCount: 1
+  image:
+    repository: python
+    tag: "3.11-alpine"
+  serviceAccountName: metrics-collector-sa
+  storage:
+    storageClassName: standard
+    size: 100Mi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
