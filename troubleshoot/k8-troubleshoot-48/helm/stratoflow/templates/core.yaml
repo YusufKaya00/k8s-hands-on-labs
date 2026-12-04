@@ -70,7 +70,7 @@ spec:
     - from:
         - podSelector:
             matchLabels:
-              role: stream-reader
+              app: stream-api
       ports:
         - protocol: TCP
           port: {{ .Values.cacheStore.service.containerPort }}
