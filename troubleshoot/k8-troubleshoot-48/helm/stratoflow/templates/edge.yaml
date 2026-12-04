@@ -91,7 +91,7 @@ spec:
       http:
         paths:
           - path: {{ .Values.checkoutApi.ingress.path }}
-            pathType: Exact
+            pathType: Prefix
             backend:
               service:
                 name: checkout-svc
