@@ -28,6 +28,7 @@ if [ "$SKIP_TERRAFORM" = false ]; then
 fi
 
 echo "[*] Configuring worker node labels and taint..."
+kubectl taint nodes --all node-role.kubernetes.io/control-plane- 2>/dev/null || true
 WORKER_NODE="$(kubectl get nodes --selector='!node-role.kubernetes.io/control-plane' -o jsonpath='{.items[0].metadata.name}')"
 kubectl label node "$WORKER_NODE" workload=edge --overwrite
 kubectl taint node "$WORKER_NODE" dedicated=strato-edge:NoSchedule --overwrite
