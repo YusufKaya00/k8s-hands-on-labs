@@ -132,7 +132,7 @@ spec:
             - name: BILLING_CURRENCY
               valueFrom:
                 configMapKeyRef:
-                  name: billing-cfg
+                  name: billing-config
                   key: CURRENCY
           command:
             - python3
