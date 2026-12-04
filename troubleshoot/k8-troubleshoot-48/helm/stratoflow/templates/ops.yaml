@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.metricsCollector.serviceAccountName }}
+  namespace: {{ .Values.namespaces.ops }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: metrics-collector-role
+  namespace: {{ .Values.namespaces.ops }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list", "watch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: metrics-collector-rb
+  namespace: {{ .Values.namespaces.ops }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.metricsCollector.serviceAccountName }}
+    namespace: {{ .Values.namespaces.edge }}
+roleRef:
+  kind: Role
+  name: metrics-collector-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: metrics-pvc
+  namespace: {{ .Values.namespaces.ops }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.metricsCollector.storage.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.metricsCollector.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: metrics-collector
+  namespace: {{ .Values.namespaces.ops }}
+  labels:
+    app: metrics-collector
+spec:
+  replicas: {{ .Values.metricsCollector.replicaCount }}
+  selector:
+    matchLabels:
+      app: metrics-collector
+  template:
+    metadata:
+      labels:
+        app: metrics-collector
+    spec:
+      serviceAccountName: {{ .Values.metricsCollector.serviceAccountName }}
+      containers:
+        - name: metrics-collector
+          image: "{{ .Values.metricsCollector.image.repository }}:{{ .Values.metricsCollector.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+          command:
+            - python3
+            - -c
+            - |
+              import os, ssl, time, urllib.request, urllib.error
+
+              ns = os.environ["POD_NAMESPACE"]
+              token = open("/var/run/secrets/kubernetes.io/serviceaccount/token").read().strip()
+              ctx = ssl.create_default_context(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+              url = f"https://kubernetes.default.svc/api/v1/namespaces/{ns}/pods"
+
+              while True:
+                  try:
+                      req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+                      with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
+                          status = f"OK:{resp.status}"
+                  except urllib.error.HTTPError as err:
+                      status = f"ERR:{err.code}"
+                  except Exception as exc:
+                      status = f"ERR:{exc}"
+                  with open("/var/lib/metrics/api_status.txt", "w") as fh:
+                      fh.write(status + "\n")
+                  print(f"[metrics-collector] {status}", flush=True)
+                  time.sleep(5)
+          volumeMounts:
+            - name: metrics-data
+              mountPath: /var/lib/metrics
+          resources:
+            {{- toYaml .Values.metricsCollector.resources | nindent 12 }}
+      volumes:
+        - name: metrics-data
+          persistentVolumeClaim:
+            claimName: metrics-pvc
