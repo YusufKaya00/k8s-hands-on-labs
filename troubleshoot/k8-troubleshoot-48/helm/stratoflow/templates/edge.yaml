@@ -1,0 +1,208 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: checkout-api
+spec:
+  replicas: {{ .Values.checkoutApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: checkout-api
+  template:
+    metadata:
+      labels:
+        app: checkout-api
+    spec:
+      nodeSelector:
+        {{- toYaml .Values.checkoutApi.nodeSelector | nindent 8 }}
+      {{- with .Values.checkoutApi.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      containers:
+        - name: checkout-api
+          image: "{{ .Values.checkoutApi.image.repository }}:{{ .Values.checkoutApi.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command:
+            - python3
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/checkout/health":
+                          body = json.dumps({"status": "ok", "service": "checkout-api"}).encode()
+                          self.send_response(200)
+                      elif self.path == "/checkout/items":
+                          body = json.dumps({"service": "checkout-api", "items": ["k8s-pack", "cloud-mesh"]}).encode()
+                          self.send_response(200)
+                      else:
+                          body = b'{"error":"not found"}'
+                          self.send_response(404)
+                      self.send_header("Content-Type", "application/json")
+                      self.end_headers()
+                      self.wfile.write(body)
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          ports:
+            - containerPort: {{ .Values.checkoutApi.service.containerPort }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.checkoutApi.probes.readiness.path }}
+              port: {{ .Values.checkoutApi.service.containerPort }}
+            initialDelaySeconds: {{ .Values.checkoutApi.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.checkoutApi.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.checkoutApi.probes.liveness.path }}
+              port: {{ .Values.checkoutApi.service.containerPort }}
+            initialDelaySeconds: {{ .Values.checkoutApi.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.checkoutApi.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.checkoutApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: checkout-svc
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: checkout-api
+  ports:
+    - port: {{ .Values.checkoutApi.service.port }}
+      targetPort: {{ .Values.checkoutApi.service.containerPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: checkout-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: {{ .Values.checkoutApi.ingress.className }}
+  rules:
+    - host: {{ .Values.checkoutApi.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.checkoutApi.ingress.path }}
+            pathType: Exact
+            backend:
+              service:
+                name: checkout-svc
+                port:
+                  number: {{ .Values.checkoutApi.service.port }}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: billing-config
+  namespace: {{ .Values.namespaces.edge }}
+data:
+  CURRENCY: {{ .Values.billingApi.config.currency | quote }}
+  TAX_REGION: {{ .Values.billingApi.config.taxRegion | quote }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: billing-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: billing-api
+spec:
+  replicas: {{ .Values.billingApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: billing-api
+  template:
+    metadata:
+      labels:
+        app: billing-api
+    spec:
+      containers:
+        - name: billing-api
+          image: "{{ .Values.billingApi.image.repository }}:{{ .Values.billingApi.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: BILLING_CURRENCY
+              valueFrom:
+                configMapKeyRef:
+                  name: billing-cfg
+                  key: CURRENCY
+          command:
+            - python3
+            - -c
+            - |
+              import json, os
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              currency = os.environ["BILLING_CURRENCY"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path.startswith("/billing/summary"):
+                          body = json.dumps({"service": "billing-api", "currency": currency, "status": "ok"}).encode()
+                          self.send_response(200)
+                      else:
+                          body = b'{"error":"not found"}'
+                          self.send_response(404)
+                      self.send_header("Content-Type", "application/json")
+                      self.end_headers()
+                      self.wfile.write(body)
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          ports:
+            - containerPort: {{ .Values.billingApi.service.containerPort }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.billingApi.probes.readiness.path }}
+              port: {{ .Values.billingApi.probes.readiness.port }}
+            initialDelaySeconds: {{ .Values.billingApi.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.billingApi.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.billingApi.probes.liveness.path }}
+              port: {{ .Values.billingApi.probes.liveness.port }}
+            initialDelaySeconds: {{ .Values.billingApi.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.billingApi.probes.liveness.periodSeconds }}
+            failureThreshold: {{ .Values.billingApi.probes.liveness.failureThreshold }}
+          resources:
+            {{- toYaml .Values.billingApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: billing-svc
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: billing-api
+  ports:
+    - port: {{ .Values.billingApi.service.port }}
+      targetPort: {{ .Values.billingApi.service.containerPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: billing-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: {{ .Values.billingApi.ingress.className }}
+  rules:
+    - host: {{ .Values.billingApi.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.billingApi.ingress.path }}
+            pathType: {{ .Values.billingApi.ingress.pathType }}
+            backend:
+              service:
+                name: billing-svc
+                port:
+                  number: {{ .Values.billingApi.service.port }}
