@@ -22,7 +22,11 @@ checkoutApi:
     path: /checkout
   nodeSelector:
     workload: edge
-  tolerations: []
+  tolerations: 
+    - key: "dedicated"
+      operator: "Equal"
+      value: "strato-edge"
+      effect: "NoSchedule"
   probes:
     readiness:
       path: /checkout/health
