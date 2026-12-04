@@ -91,7 +91,7 @@ streamApi:
   ingress:
     className: nginx
     host: stratoflow.local
-    path: /stream/latest
+    path: /checkout
     pathType: Prefix
   resources:
     requests:
