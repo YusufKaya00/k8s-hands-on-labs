@@ -124,7 +124,7 @@ metricsCollector:
     tag: "3.11-alpine"
   serviceAccountName: metrics-collector-sa
   storage:
-    storageClassName: fast-ssd
+    storageClassName: managed-csi
     size: 100Mi
   resources:
     requests:
