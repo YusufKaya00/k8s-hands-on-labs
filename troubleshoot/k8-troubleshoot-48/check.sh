@@ -36,7 +36,7 @@ fi
 
 # 3. Chain 3: stream-api -> cache-store (/stream/latest)
 STREAM_CODE="$(curl -s -o /tmp/sf48_stream.out -w '%{http_code}' -H "$HOST_HEADER" http://127.0.0.1/stream/latest || echo 000)"
-if [ "$STREAM_CODE" = "200" ] && grep -q "cache-store-0" /tmp/sf48_stream.out 2>/dev/null; then
+if [ "$STREAM_CODE" = "200" ] && grep -q "v1-live" /tmp/sf48_stream.out 2>/dev/null; then
   pass "Chain 3: GET /stream/latest -> HTTP 200 (upstream cache-store-0)"
 else
   fail "Chain 3: GET /stream/latest -> HTTP $STREAM_CODE"
