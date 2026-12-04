@@ -68,7 +68,7 @@ billingApi:
       periodSeconds: 5
     liveness:
       path: /billing/summary
-      port: 9090
+      port: 8080
       initialDelaySeconds: 3
       periodSeconds: 3
       failureThreshold: 2
