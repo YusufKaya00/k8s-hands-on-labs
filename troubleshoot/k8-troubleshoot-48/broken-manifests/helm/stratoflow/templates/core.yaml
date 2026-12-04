@@ -1,0 +1,166 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: cache-store-headless
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  clusterIP: None
+  selector:
+    app: cache-store
+  ports:
+    - name: http
+      port: {{ .Values.cacheStore.service.port }}
+      targetPort: {{ .Values.cacheStore.service.containerPort }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: cache-store
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  serviceName: cache-headless
+  replicas: {{ .Values.cacheStore.replicaCount }}
+  selector:
+    matchLabels:
+      app: cache-store
+  template:
+    metadata:
+      labels:
+        app: cache-store
+    spec:
+      containers:
+        - name: cache-store
+          image: "{{ .Values.cacheStore.image.repository }}:{{ .Values.cacheStore.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command:
+            - python3
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      body = json.dumps({"store": "cache-store-0", "frame": "v1-live"}).encode()
+                      self.send_response(200)
+                      self.send_header("Content-Type", "application/json")
+                      self.end_headers()
+                      self.wfile.write(body)
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          ports:
+            - containerPort: {{ .Values.cacheStore.service.containerPort }}
+          resources:
+            {{- toYaml .Values.cacheStore.resources | nindent 12 }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cache-store-netpol
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  podSelector:
+    matchLabels:
+      app: cache-store
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              role: stream-reader
+      ports:
+        - protocol: TCP
+          port: {{ .Values.cacheStore.service.containerPort }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: stream-api
+  namespace: {{ .Values.namespaces.core }}
+  labels:
+    app: stream-api
+spec:
+  replicas: {{ .Values.streamApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: stream-api
+  template:
+    metadata:
+      labels:
+        app: stream-api
+    spec:
+      containers:
+        - name: stream-api
+          image: "{{ .Values.streamApi.image.repository }}:{{ .Values.streamApi.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          env:
+            - name: CACHE_ENDPOINT
+              value: "http://cache-store-0.cache-store-headless.{{ .Values.namespaces.core }}.svc.cluster.local:{{ .Values.cacheStore.service.port }}/"
+          command:
+            - python3
+            - -c
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              endpoint = os.environ["CACHE_ENDPOINT"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path.startswith("/stream/latest"):
+                          try:
+                              with urllib.request.urlopen(endpoint, timeout=3) as resp:
+                                  data = json.loads(resp.read().decode())
+                              body = json.dumps({"service": "stream-api", "upstream": data}).encode()
+                              self.send_response(200)
+                          except Exception as exc:
+                              body = json.dumps({"service": "stream-api", "error": str(exc)}).encode()
+                              self.send_response(502)
+                      else:
+                          body = b'{"error":"not found"}'
+                          self.send_response(404)
+                      self.send_header("Content-Type", "application/json")
+                      self.end_headers()
+                      self.wfile.write(body)
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          ports:
+            - containerPort: {{ .Values.streamApi.service.containerPort }}
+          resources:
+            {{- toYaml .Values.streamApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: stream-svc
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  selector:
+    app: stream-api
+  ports:
+    - port: {{ .Values.streamApi.service.port }}
+      targetPort: {{ .Values.streamApi.service.containerPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: stream-ingress
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  ingressClassName: {{ .Values.streamApi.ingress.className }}
+  rules:
+    - host: {{ .Values.streamApi.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.streamApi.ingress.path }}
+            pathType: {{ .Values.streamApi.ingress.pathType }}
+            backend:
+              service:
+                name: stream-svc
+                port:
+                  number: {{ .Values.streamApi.service.port }}
