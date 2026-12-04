@@ -18,7 +18,7 @@ metadata:
   name: cache-store
   namespace: {{ .Values.namespaces.core }}
 spec:
-  serviceName: cache-headless
+  serviceName: cache-store-headless
   replicas: {{ .Values.cacheStore.replicaCount }}
   selector:
     matchLabels:
@@ -41,7 +41,7 @@ spec:
 
               class Handler(BaseHTTPRequestHandler):
                   def do_GET(self):
-                      body = json.dumps({"store": "cache-store-0", "frame": "v1-live"}).encode()
+                      body = json.dumps({"store": "cache-storecl-0", "frame": "v1-live"}).encode()
                       self.send_response(200)
                       self.send_header("Content-Type", "application/json")
                       self.end_headers()
