@@ -9,7 +9,7 @@ namespaces:
 
 ingress:
   host: cloudmesh.local
-  className: nginx-internal
+  className: nginx
 
 edgeApi:
   replicaCount: 1
