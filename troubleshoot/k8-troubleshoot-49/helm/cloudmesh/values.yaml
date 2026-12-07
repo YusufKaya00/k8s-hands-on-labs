@@ -83,6 +83,7 @@ auditWriter:
   image:
     repository: python
     tag: "3.11-alpine"
+  
   storage:
     storageClassName: managed-csi
     size: 1Gi
@@ -108,7 +109,7 @@ clusterAuditor:
   resources:
     requests:
       cpu: 50m
-      memory: 512Mi
+      memory: 64Mi
     limits:
-      cpu: 200m
-      memory: 512Mi
+      cpu: 100m
+      memory: 128Mi
