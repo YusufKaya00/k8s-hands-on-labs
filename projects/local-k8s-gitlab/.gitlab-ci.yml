@@ -1,7 +1,7 @@
 test-runner:
   tags:
-  - local-shell
-script:
+    - local-shell
+  script:
     - echo "Setting up GitLab Runner...."
     - hostname
     - whoami
