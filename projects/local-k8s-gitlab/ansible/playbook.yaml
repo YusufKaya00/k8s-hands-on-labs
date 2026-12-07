@@ -3,7 +3,7 @@
   become: true
   vars:
     gitlab_url: "https://gitlab.com"
-    runner_authentication_token: "{{ lookup('.env', 'GITLAB_RUNNER_AUTH_TOKEN') }}"
+    runner_authentication_token: "{{ lookup('env', 'GITLAB_RUNNER_AUTH_TOKEN') }}"
 
   tasks:
     - name: Add GitLab Runner repository
