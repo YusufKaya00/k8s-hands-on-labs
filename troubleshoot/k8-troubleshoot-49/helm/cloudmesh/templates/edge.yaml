@@ -133,7 +133,7 @@ spec:
   type: {{ .Values.gatewayLb.service.type }}
   externalTrafficPolicy: {{ .Values.gatewayLb.service.externalTrafficPolicy }}
   selector:
-    tier: public-gw
+    app: gateway-lb
   ports:
     - name: http
       port: {{ .Values.gatewayLb.service.port }}
