@@ -53,7 +53,7 @@ ordersApi:
   image:
     repository: python
     tag: "3.11-alpine"
-  upstreamUrl: "http://ledger-svc.cm-core.svc.cluster.local:8080/ledger"
+  upstreamUrl: "http://ledger-svc.cm-core.svc.cluster.local:80/ledger"
   resources:
     requests:
       cpu: 50m
