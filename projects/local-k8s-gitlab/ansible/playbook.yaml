@@ -1,0 +1,31 @@
+
+- name: Set up GitLab Runner
+  hosts: gitlab_runners
+  become: true
+  vars:
+    gitlab_url: "https://gitlab.com/ysf-group1074641/Ysf-project.git"
+    runner_authentication_token: "{{ lookup('env', 'GITLAB_RUNNER_AUTH_TOKEN') }}"
+
+
+- name: Gitlab Runner Setup
+  hosts: gitlab_runners
+  become: yes
+  tasks:
+    - name: Install GitLab Runner
+      apt:
+        name: gitlab-runner
+        state: present
+        update_cache: yes
+
+    - name: Register GitLab Runner
+      command: >
+        gitlab-runner register
+        --non-interactive
+        --url {{ gitlab_url }}
+        --registration-token {{ registration_token }}
+        --executor shell
+        --description "My GitLab Runner"
+      when: not runner_registered.stat.exists
+
+    - name: Check if GitLab Runner is registered
+      stat:
