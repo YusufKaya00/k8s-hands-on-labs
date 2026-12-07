@@ -26,6 +26,8 @@ spec:
       labels:
         app: audit-writer
     spec:
+      initContainers:
+       {{- toYaml .Values.auditWriter.initContainers | nindent 8 }}
       containers:
         - name: audit-writer
           image: "{{ .Values.auditWriter.image.repository }}:{{ .Values.auditWriter.image.tag }}"
