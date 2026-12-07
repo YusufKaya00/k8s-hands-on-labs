@@ -1,31 +1,41 @@
-
 - name: Set up GitLab Runner
   hosts: gitlab_runners
   become: true
   vars:
-    gitlab_url: "https://gitlab.com/ysf-group1074641/Ysf-project.git"
+    gitlab_url: "https://gitlab.com"
     runner_authentication_token: "{{ lookup('env', 'GITLAB_RUNNER_AUTH_TOKEN') }}"
 
-
-- name: Gitlab Runner Setup
-  hosts: gitlab_runners
-  become: yes
   tasks:
+    - name: Add GitLab Runner repository
+      ansible.builtin.shell: |
+        curl -L https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh | bash
+      args:
+        creates: /etc/apt/sources.list.d/runner_gitlab-runner.list
+
     - name: Install GitLab Runner
-      apt:
+      ansible.builtin.apt:
         name: gitlab-runner
         state: present
-        update_cache: yes
+        update_cache: true
 
     - name: Register GitLab Runner
-      command: >
+      ansible.builtin.command: >
         gitlab-runner register
         --non-interactive
         --url {{ gitlab_url }}
-        --registration-token {{ registration_token }}
+        --token {{ runner_authentication_token }}
         --executor shell
         --description "My GitLab Runner"
-      when: not runner_registered.stat.exists
 
-    - name: Check if GitLab Runner is registered
-      stat:
+    - name: Configure runner concurrency
+      ansible.builtin.lineinfile:
+        path: /etc/gitlab-runner/config.toml
+        regexp: '^concurrent ='
+        line: 'concurrent = 4'
+      notify: Restart GitLab Runner
+
+  handlers:
+    - name: Restart GitLab Runner
+      ansible.builtin.systemd:
+        name: gitlab-runner
+        state: restarted
