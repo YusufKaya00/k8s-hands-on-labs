@@ -25,9 +25,10 @@ spec:
     metadata:
       labels:
         app: audit-writer
+    
     spec:
-      initContainers:
-       {{- toYaml .Values.auditWriter.initContainers | nindent 8 }}
+      securityContext:
+        fsGroup: {{ .Values.auditWriter.securityContext.fsGroup }}
       containers:
         - name: audit-writer
           image: "{{ .Values.auditWriter.image.repository }}:{{ .Values.auditWriter.image.tag }}"
