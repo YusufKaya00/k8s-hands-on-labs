@@ -36,7 +36,7 @@ gatewayLb:
     type: LoadBalancer
     port: 80
     targetPort: 8080
-    externalTrafficPolicy: Cluster
+    externalTrafficPolicy: Local
   readinessProbe:
     path: /healthz
     port: 8080
