@@ -1,0 +1,2 @@
+script:
+    - echo "🔨 [1/4] Buildah ile güvenli (Daemonless) OCI konteyner imajı derleniyor..."
