@@ -1,0 +1,6 @@
+apiVersion: v2
+name: cloudmesh
+description: CloudMesh v1.0 AKS Troubleshooting Lab (k8-troubleshoot-49)
+type: application
+version: 1.0.0
+appVersion: "1.0.0"

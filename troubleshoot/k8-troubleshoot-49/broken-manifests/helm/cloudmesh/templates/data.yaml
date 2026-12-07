@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: audit-pvc
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.auditWriter.storage.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.auditWriter.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: audit-writer
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  replicas: {{ .Values.auditWriter.replicaCount }}
+  selector:
+    matchLabels:
+      app: audit-writer
+  template:
+    metadata:
+      labels:
+        app: audit-writer
+    spec:
+      containers:
+        - name: audit-writer
+          image: "{{ .Values.auditWriter.image.repository }}:{{ .Values.auditWriter.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          securityContext:
+            runAsUser: {{ .Values.auditWriter.securityContext.runAsUser }}
+            runAsNonRoot: {{ .Values.auditWriter.securityContext.runAsNonRoot }}
+            readOnlyRootFilesystem: {{ .Values.auditWriter.securityContext.readOnlyRootFilesystem }}
+          command:
+            - python3
+            - -c
+            - |
+              import time
+              while True:
+                  with open("/var/lib/audit/status.txt", "w") as f:
+                      f.write("OK:WRITTEN\n")
+                  time.sleep(5)
+          volumeMounts:
+            - name: audit-vol
+              mountPath: /var/lib/audit
+          resources:
+            {{- toYaml .Values.auditWriter.resources | nindent 12 }}
+      volumes:
+        - name: audit-vol
+          persistentVolumeClaim:
+            claimName: audit-pvc
