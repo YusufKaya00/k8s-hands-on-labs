@@ -105,7 +105,7 @@ clusterAuditor:
   image:
     repository: python
     tag: "3.11-alpine"
-  serviceAccountName: cluster-auditor-sa
+  serviceAccountName: cluster-auditor-rb
   resources:
     requests:
       cpu: 50m
