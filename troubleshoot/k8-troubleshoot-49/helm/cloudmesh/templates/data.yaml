@@ -34,7 +34,7 @@ spec:
           image: "{{ .Values.auditWriter.image.repository }}:{{ .Values.auditWriter.image.tag }}"
           imagePullPolicy: {{ .Values.global.imagePullPolicy }}
           securityContext:
-            fsGroup: {{ .Values.auditWriter.securityContext.fsGroup }}
+            runAsGroup: {{ .Values.auditWriter.securityContext.fsGroup }}
             runAsUser: {{ .Values.auditWriter.securityContext.runAsUser }}
             runAsNonRoot: {{ .Values.auditWriter.securityContext.runAsNonRoot }}
             readOnlyRootFilesystem: {{ .Values.auditWriter.securityContext.readOnlyRootFilesystem }}
