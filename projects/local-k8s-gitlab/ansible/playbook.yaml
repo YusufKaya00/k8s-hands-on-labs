@@ -2,8 +2,8 @@
   hosts: gitlab_runners
   become: true
   vars:
-  gitlab_url: "https://gitlab.com"
-  runner_authentication_token: >-
+   gitlab_url: "https://gitlab.com"
+   runner_authentication_token: >-
     {{ lookup('ini', 'GITLAB_RUNNER_AUTH_TOKEN type=properties file=.env') | trim('"') | trim("'") }}
 
   tasks:
