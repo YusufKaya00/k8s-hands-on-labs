@@ -64,7 +64,7 @@ spec:
     matchLabels:
       app: orders-api
   template:
-    metadata:
+    metadata: 
       labels:
         app: orders-api
     spec:
@@ -180,3 +180,9 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+      
+      ports:
+        - protocol: TCP
+          port: 53
+        - protocol: UDP
+          port: 53
