@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: ops-quota
+  namespace: {{ .Values.namespaces.ops }}
+spec:
+  hard:
+    requests.memory: 128Mi
+    limits.memory: 256Mi
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.clusterAuditor.serviceAccountName }}
+  namespace: {{ .Values.namespaces.ops }}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: cluster-auditor-role
+  namespace: {{ .Values.namespaces.ops }}
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: cluster-auditor-rb
+  namespace: {{ .Values.namespaces.ops }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.clusterAuditor.serviceAccountName }}
+    namespace: {{ .Values.namespaces.ops }}
+roleRef:
+  kind: Role
+  name: cluster-auditor-role
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cluster-auditor
+  namespace: {{ .Values.namespaces.ops }}
+spec:
+  replicas: {{ .Values.clusterAuditor.replicaCount }}
+  selector:
+    matchLabels:
+      app: cluster-auditor
+  template:
+    metadata:
+      labels:
+        app: cluster-auditor
+    spec:
+      serviceAccountName: {{ .Values.clusterAuditor.serviceAccountName }}
+      containers:
+        - name: cluster-auditor
+          image: "{{ .Values.clusterAuditor.image.repository }}:{{ .Values.clusterAuditor.image.tag }}"
+          imagePullPolicy: {{ .Values.global.imagePullPolicy }}
+          command:
+            - python3
+            - -c
+            - |
+              import ssl, time, urllib.request, urllib.error
+
+              TOKEN_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+              CA_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+              URL = "https://kubernetes.default.svc/api/v1/nodes"
+
+              while True:
+                  try:
+                      with open(TOKEN_PATH) as f:
+                          token = f.read().strip()
+                      ctx = ssl.create_default_context(cafile=CA_PATH)
+                      req = urllib.request.Request(URL, headers={"Authorization": f"Bearer {token}"})
+                      with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
+                          status = f"OK:{resp.status}"
+                  except urllib.error.HTTPError as e:
+                      status = f"ERR:{e.code}"
+                  except Exception as e:
+                      status = f"ERR:{type(e).__name__}"
+                  with open("/tmp/audit_status.txt", "w") as out:
+                      out.write(status + "\n")
+                  time.sleep(5)
+          resources:
+            {{- toYaml .Values.clusterAuditor.resources | nindent 12 }}
