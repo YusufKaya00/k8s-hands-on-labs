@@ -1,2 +1,7 @@
+test-runner:
+  tags:
+  - local-shell
 script:
-    - echo "🔨 [1/4] Buildah ile güvenli (Daemonless) OCI konteyner imajı derleniyor..."
+    - echo "Setting up GitLab Runner..."
+    - hostname
+    - whoami
