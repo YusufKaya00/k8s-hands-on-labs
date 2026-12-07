@@ -38,7 +38,7 @@ gatewayLb:
     targetPort: 8080
     externalTrafficPolicy: Local
   readinessProbe:
-    path: /ready
+    path: /healthz
     port: 8080
   resources:
     requests:
