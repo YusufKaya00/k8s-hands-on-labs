@@ -84,7 +84,7 @@ auditWriter:
     repository: python
     tag: "3.11-alpine"
   storage:
-    storageClassName: managed-premium-zrs
+    storageClassName: managed-csi
     size: 1Gi
   securityContext:
     runAsUser: 1000
