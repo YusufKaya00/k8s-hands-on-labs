@@ -14,7 +14,7 @@ checkoutApi:
   ingress:
     className: nginx
     path: /checkout
-    pathType: Exact
+    pathType: Prefix
   resources:
     requests:
       cpu: 50m
