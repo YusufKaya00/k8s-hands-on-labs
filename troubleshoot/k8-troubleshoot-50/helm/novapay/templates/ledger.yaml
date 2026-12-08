@@ -1,0 +1,138 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fraud-engine
+  namespace: {{ .Values.namespaces.ledger }}
+spec:
+  replicas: {{ .Values.fraudEngine.replicaCount }}
+  selector:
+    matchLabels:
+      app: fraud-engine
+  template:
+    metadata:
+      labels:
+        app: fraud-engine
+    spec:
+      containers:
+        - name: fraud-engine
+          image: {{ .Values.global.image }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.fraudEngine.port }}
+          command:
+            - python3
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              class H(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      body = json.dumps({"service": "fraud-engine", "decision": "allow"}).encode()
+                      self.send_response(200)
+                      self.send_header("Content-Type", "application/json")
+                      self.end_headers()
+                      self.wfile.write(body)
+                  def log_message(self, *args):
+                      pass
+              HTTPServer(("0.0.0.0", 8080), H).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /check
+              port: {{ .Values.fraudEngine.port }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.fraudEngine.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.fraudEngine.securityContext | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: fraud-svc
+  namespace: {{ .Values.namespaces.ledger }}
+spec:
+  selector:
+    app: fraud-engine
+    version: v2
+  ports:
+    - name: http
+      port: {{ .Values.fraudEngine.port }}
+      targetPort: {{ .Values.fraudEngine.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: fraud-ingress-netpol
+  namespace: {{ .Values.namespaces.ledger }}
+spec:
+  podSelector:
+    matchLabels:
+      app: fraud-engine
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.namespaces.edge }}
+      ports:
+        - protocol: TCP
+          port: {{ .Values.fraudEngine.port }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: settlement-pvc
+  namespace: {{ .Values.namespaces.ledger }}
+spec:
+  storageClassName: {{ .Values.settlementWorker.storageClass }}
+  accessModes:
+    - {{ .Values.settlementWorker.accessMode }}
+  resources:
+    requests:
+      storage: {{ .Values.settlementWorker.storageSize }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: settlement-worker
+  namespace: {{ .Values.namespaces.ledger }}
+spec:
+  replicas: {{ .Values.settlementWorker.replicaCount }}
+  selector:
+    matchLabels:
+      app: settlement-worker
+  template:
+    metadata:
+      labels:
+        app: settlement-worker
+    spec:
+      securityContext:
+        fsGroup: 1000
+      containers:
+        - name: settlement-worker
+          image: {{ .Values.global.image }}
+          command:
+            - python3
+            - -c
+            - |
+              import json, time
+              while True:
+                  with open("/tmp/state.json", "w") as f:
+                      json.dump({"status": "ok"}, f)
+                  with open("/data/settlement.log", "a") as f:
+                      f.write("SETTLEMENT_OK\n")
+                  print("SETTLEMENT_OK", flush=True)
+                  time.sleep(10)
+          volumeMounts:
+            - name: data
+              mountPath: /data
+          resources:
+            {{- toYaml .Values.settlementWorker.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.settlementWorker.securityContext | nindent 12 }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: settlement-pvc
