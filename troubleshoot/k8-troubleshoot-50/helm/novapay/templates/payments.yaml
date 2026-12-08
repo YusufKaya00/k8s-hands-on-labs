@@ -1,0 +1,101 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-api
+  namespace: {{ .Values.namespaces.payments }}
+spec:
+  replicas: {{ .Values.paymentApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: payment-api
+  template:
+    metadata:
+      labels:
+        app: payment-api
+    spec:
+      containers:
+        - name: payment-api
+          image: {{ .Values.global.image }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.paymentApi.port }}
+          env:
+            - name: UPSTREAM_URL
+              value: {{ .Values.paymentApi.upstreamUrl | quote }}
+          command:
+            - python3
+            - -c
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              UPSTREAM = os.environ["UPSTREAM_URL"]
+              class H(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/pay/health":
+                          try:
+                              with urllib.request.urlopen(UPSTREAM, timeout=3) as r:
+                                  data = json.loads(r.read().decode())
+                              body = json.dumps({"service": "payment-api", "fraud": data.get("decision", "unknown")}).encode()
+                              self.send_response(200)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(body)
+                          except Exception as e:
+                              body = json.dumps({"service": "payment-api", "error": str(e)}).encode()
+                              self.send_response(502)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(body)
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, *args):
+                      pass
+              HTTPServer(("0.0.0.0", 8080), H).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.paymentApi.port }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.paymentApi.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.paymentApi.securityContext | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-svc
+  namespace: {{ .Values.namespaces.payments }}
+spec:
+  selector:
+    app: payment-api
+  ports:
+    - name: http
+      port: {{ .Values.paymentApi.port }}
+      targetPort: {{ .Values.paymentApi.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: payment-ingress
+  namespace: {{ .Values.namespaces.payments }}
+spec:
+  ingressClassName: {{ .Values.paymentApi.ingress.className }}
+  rules:
+    - host: {{ .Values.global.domain }}
+      http:
+        paths:
+          - path: {{ .Values.paymentApi.ingress.path }}
+            pathType: {{ .Values.paymentApi.ingress.pathType }}
+            backend:
+              service:
+                name: payment-svc
+                port:
+                  number: {{ .Values.paymentApi.port }}
