@@ -1,0 +1,113 @@
+global:
+  domain: novapay.local
+  image: python:3.11-alpine
+
+namespaces:
+  edge: np-edge
+  payments: np-payments
+  ledger: np-ledger
+  ops: np-ops
+
+checkoutApi:
+  replicaCount: 1
+  port: 8080
+  ingress:
+    className: nginx
+    path: /checkout
+    pathType: Exact
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+webhookRelay:
+  replicaCount: 1
+  servicePort: 80
+  containerPort: 8080
+  nodeSelector:
+    workload: edge-gw
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+paymentApi:
+  replicaCount: 1
+  port: 8080
+  ingress:
+    className: nginx
+    path: /pay
+    pathType: Prefix
+  upstreamUrl: http://fraud-svc.np-ledger.svc.cluster.local:8080/check
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+fraudEngine:
+  replicaCount: 1
+  port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+settlementWorker:
+  replicaCount: 1
+  storageClass: managed-csi
+  storageSize: 1Gi
+  accessMode: ReadWriteMany
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+
+quotaReporter:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 500m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
