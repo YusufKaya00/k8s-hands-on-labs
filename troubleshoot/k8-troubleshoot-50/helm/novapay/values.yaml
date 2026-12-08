@@ -104,7 +104,7 @@ quotaReporter:
       cpu: 50m
       memory: 64Mi
     limits:
-      cpu: 500m
+      cpu: 100m
       memory: 128Mi
   securityContext:
     runAsNonRoot: true
