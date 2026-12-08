@@ -29,7 +29,7 @@ metadata:
   namespace: {{ .Values.namespaces.ops }}
 rules:
   - apiGroups: [""]
-    resources: ["namespaces"]
+    resources: ["namespaces",pods"]
     verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
