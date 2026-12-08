@@ -15,7 +15,7 @@ Vagrant.configure("2") do |config|
   config.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
 
   
-  DEFAULT_MEMORY = 1024
+  DEFAULT_MEMORY = 1280
   DEFAULT_CPUS = 1
 
   DEFAULT_MEMORY_V2 = 2048
