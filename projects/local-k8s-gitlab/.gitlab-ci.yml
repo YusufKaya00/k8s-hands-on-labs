@@ -4,4 +4,4 @@ deploy:
   script:
     - kubectl config get-contexts
     - kubectl config use-context ysf-group1074641/Ysf-project:primary-local-agent
-    - kubectl get pods
+    - kubectl get pods -A
