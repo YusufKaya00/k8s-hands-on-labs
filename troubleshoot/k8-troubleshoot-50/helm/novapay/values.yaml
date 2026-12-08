@@ -51,7 +51,7 @@ paymentApi:
     className: nginx
     path: /pay
     pathType: Prefix
-  upstreamUrl: http://fraud-svc.np-ledger.svc.cluster.local:8080/check
+  upstreamUrl: http://fraud-svc.np-ledger.svc.cluster.local:80/check
   resources:
     requests:
       cpu: 50m
