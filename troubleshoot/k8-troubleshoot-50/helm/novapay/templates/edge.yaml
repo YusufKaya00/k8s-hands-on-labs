@@ -112,8 +112,6 @@ spec:
       labels:
         app: webhook-relay
     spec:
-      nodeSelector:
-        {{- toYaml .Values.webhookRelay.nodeSelector | nindent 8 }}
       containers:
         - name: webhook-relay
           image: {{ .Values.global.image }}
