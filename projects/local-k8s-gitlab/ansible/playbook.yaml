@@ -27,6 +27,7 @@
         --token {{ runner_authentication_token }}
         --executor shell
         --description "My GitLab Runner"
+      
 
     - name: Configure runner concurrency
       ansible.builtin.lineinfile:
@@ -40,3 +41,22 @@
       ansible.builtin.systemd:
         name: gitlab-runner
         state: restarted
+
+    - name: Install Docker
+      ansible.builtin.apt:
+        name: docker.io
+        state: present
+        update_cache: true
+
+    - name: Ensure Docker service is running
+      ansible.builtin.systemd:
+        name: docker
+        state: started
+        enabled: true
+
+    - name: Add gitlab-runner user to docker group
+      ansible.builtin.user:
+        name: gitlab-runner
+        groups: docker
+        append: true
+      notify: Restart GitLab Runner
