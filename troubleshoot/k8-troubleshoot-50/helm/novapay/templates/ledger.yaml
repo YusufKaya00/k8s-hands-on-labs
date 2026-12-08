@@ -128,6 +128,8 @@ spec:
           volumeMounts:
             - name: data
               mountPath: /data
+            - name: tmp
+              mountPath: /tmp
           resources:
             {{- toYaml .Values.settlementWorker.resources | nindent 12 }}
           securityContext:
@@ -136,3 +138,5 @@ spec:
         - name: data
           persistentVolumeClaim:
             claimName: settlement-pvc
+        - name: tmp
+          emptyDir: {}
