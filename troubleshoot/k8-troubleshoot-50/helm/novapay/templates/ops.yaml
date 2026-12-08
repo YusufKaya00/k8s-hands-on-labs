@@ -26,7 +26,6 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: reporter-role
-  namespace: {{ .Values.namespaces.ops }}
 rules:
   - apiGroups: [""]
     resources: ["namespaces", "pods"]
