@@ -54,7 +54,6 @@ metadata:
 spec:
   selector:
     app: fraud-engine
-    version: v2
   ports:
     - name: http
       port: {{ .Values.fraudEngine.port }}
