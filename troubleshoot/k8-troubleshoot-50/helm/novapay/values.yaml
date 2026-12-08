@@ -31,8 +31,7 @@ webhookRelay:
   replicaCount: 1
   servicePort: 80
   containerPort: 8080
-  nodeSelector:
-    workload: ""
+  
   resources:
     requests:
       cpu: 50m
@@ -84,7 +83,7 @@ settlementWorker:
   replicaCount: 1
   storageClass: managed-csi
   storageSize: 1Gi
-  accessMode: ReadWriteMany
+  accessMode: ReadWriteOnce
   resources:
     requests:
       cpu: 50m
