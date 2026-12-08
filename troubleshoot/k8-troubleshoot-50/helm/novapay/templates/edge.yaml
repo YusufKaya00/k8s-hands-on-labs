@@ -33,7 +33,7 @@ spec:
               valueFrom:
                 secretKeyRef:
                   name: checkout-secrets
-                  key: API_SIGNING_KEY
+                  key: SIGNING_KEY
           command:
             - python3
             - -c
