@@ -1,0 +1,6 @@
+apiVersion: v2
+name: novapay
+description: NovaPay v1.0 payment platform on AKS
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
