@@ -32,7 +32,7 @@ webhookRelay:
   servicePort: 80
   containerPort: 8080
   nodeSelector:
-    workload: edge-gw
+    workload: ""
   resources:
     requests:
       cpu: 50m
