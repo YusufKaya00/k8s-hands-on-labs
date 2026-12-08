@@ -1,5 +1,3 @@
-gitops:
- manifest_projects:
- - id: "Ysf-project/-/tree/main/projects/local-k8s-gitlab"
-   paths:
-   - glob: '**/*.{yaml, yml, json}'
+ci_access:
+ projects:
+   - id: ysf-group1074641/Ysf-project
