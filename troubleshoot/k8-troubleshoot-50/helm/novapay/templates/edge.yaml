@@ -157,4 +157,4 @@ spec:
   ports:
     - name: http
       port: {{ .Values.webhookRelay.servicePort }}
-      targetPort: http-web
+      targetPort: http
