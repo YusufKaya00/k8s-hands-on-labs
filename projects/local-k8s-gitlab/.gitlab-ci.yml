@@ -1,4 +1,6 @@
 deploy:
+  tags:
+    - local-shell
   image: debian:13-slim
   variables:
     KUBECTL_VERSION: v1.34
