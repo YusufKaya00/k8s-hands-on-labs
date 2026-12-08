@@ -14,5 +14,5 @@ deploy:
     - apt-get update
     - apt-get install -y --no-install-recommends kubectl
     - kubectl config get-contexts
-    - kubectl config use-context https://gitlab.com/ysf-group1074641/Ysf-project:primary-local-agent
+    - kubectl config use-context ysf-group1074641/Ysf-project:primary-local-agent
     - kubectl get pods
