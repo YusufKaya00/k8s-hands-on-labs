@@ -4,6 +4,28 @@ metadata:
   name: {{ .Values.clusterAuditor.serviceAccountName }}
   namespace: {{ .Values.global.namespaces.audit }}
 ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Values.clusterAuditor.clusterRoleName }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ .Values.clusterAuditor.clusterRoleBindingName }}-binding
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.clusterAuditor.serviceAccountName }}
+    namespace: {{ .Values.global.namespaces.audit }}
+roleRef:
+  kind: ClusterRole
+  name: {{ .Values.clusterAuditor.clusterRoleName }}
+  apiGroup: rbac.authorization.k8s.io
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
