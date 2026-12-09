@@ -1,0 +1,62 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: data-quota
+  namespace: {{ .Values.global.namespaces.data }}
+spec:
+  hard:
+    requests.cpu: "500m"
+    requests.memory: "512Mi"
+    limits.cpu: "1"
+    limits.memory: "1Gi"
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: archive-pvc
+  namespace: {{ .Values.global.namespaces.data }}
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: {{ .Values.archiveWriter.storage.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.archiveWriter.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: archive-writer
+  namespace: {{ .Values.global.namespaces.data }}
+spec:
+  replicas: {{ .Values.archiveWriter.replicaCount }}
+  selector:
+    matchLabels:
+      app: archive-writer
+  template:
+    metadata:
+      labels:
+        app: archive-writer
+    spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.archiveWriter.securityContext.runAsNonRoot }}
+        runAsUser: {{ .Values.archiveWriter.securityContext.runAsUser }}
+      containers:
+        - name: archive-writer
+          image: {{ .Values.archiveWriter.image }}
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              while true; do
+                echo "$(date -u +%FT%TZ) archive-ok" >> /data/archive.log
+                sleep 10
+              done
+          volumeMounts:
+            - name: archive-vol
+              mountPath: /data
+      volumes:
+        - name: archive-vol
+          persistentVolumeClaim:
+            claimName: archive-pvc

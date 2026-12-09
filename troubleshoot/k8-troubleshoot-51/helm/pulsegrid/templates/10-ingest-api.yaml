@@ -1,0 +1,86 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ingest-api
+  namespace: {{ .Values.global.namespaces.ingress }}
+spec:
+  replicas: {{ .Values.ingestApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: ingest-api
+  template:
+    metadata:
+      labels:
+        app: ingest-api
+    spec:
+      containers:
+        - name: ingest-api
+          image: {{ .Values.ingestApi.image }}
+          command:
+            - python3
+            - -c
+            - |
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              import json
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({"status": "healthy"}).encode())
+                      elif self.path.startswith("/ingest"):
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({"service": "ingest-api", "status": "ok"}).encode())
+                      else:
+                          self.send_response(404)
+                          self.end_headers()
+
+              HTTPServer(("0.0.0.0", {{ .Values.ingestApi.port }}), Handler).serve_forever()
+          ports:
+            - name: http
+              containerPort: {{ .Values.ingestApi.port }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.ingestApi.readinessProbe.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.ingestApi.readinessProbe.initialDelaySeconds }}
+            periodSeconds: {{ .Values.ingestApi.readinessProbe.periodSeconds }}
+          resources:
+            {{- toYaml .Values.ingestApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ingest-svc
+  namespace: {{ .Values.global.namespaces.ingress }}
+spec:
+  type: {{ .Values.ingestApi.service.type }}
+  selector:
+    app: ingest-api
+  ports:
+    - name: http
+      port: {{ .Values.ingestApi.service.port }}
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: ingest-ingress
+  namespace: {{ .Values.global.namespaces.ingress }}
+spec:
+  ingressClassName: {{ .Values.ingestApi.ingress.className }}
+  rules:
+    - host: {{ .Values.global.host }}
+      http:
+        paths:
+          - path: {{ .Values.ingestApi.ingress.path }}
+            pathType: {{ .Values.ingestApi.ingress.pathType }}
+            backend:
+              service:
+                name: ingest-svc
+                port:
+                  number: {{ .Values.ingestApi.service.port }}
