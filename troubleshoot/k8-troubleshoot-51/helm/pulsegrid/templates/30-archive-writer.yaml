@@ -29,8 +29,6 @@ metadata:
   name: archive-writer
   namespace: {{ .Values.global.namespaces.data }}
 spec:
-  securityContext:
-    fsGroup: {{ .Values.archiveWriter.securityContext.fsGroup }}
   replicas: {{ .Values.archiveWriter.replicaCount }}
   selector:
     matchLabels:
