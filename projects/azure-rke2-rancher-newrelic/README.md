@@ -1,5 +1,10 @@
 # Azure RKE2 + Rancher + New Relic + CI/CD Lab Projesi
 
+> **[🇹🇷 Türkçe](#-türkçe) | [🇬🇧 English](#-english)**
+
+<a id="-türkçe"></a>
+## 🇹🇷 Türkçe
+
 Azure for Students (6 vCPU / 3 Public IP) kotasina %100 uyumlu, Terraform + Ansible ile kurulan 2 dugumlu RKE2 kumesi, Rancher Dashboard, ornek Web uygulamasi ve New Relic (Infrastructure + Logs + APM) pratik ortami.
 
 ## Mimari Ozeti
@@ -87,3 +92,26 @@ Isin tamamen bittiginde tum kaynaklari temizlemek icin:
 ```bash
 cd terraform && terraform destroy -auto-approve
 ```
+
+---
+
+<a id="-english"></a>
+## 🇬🇧 English
+
+A 2-node RKE2 Kubernetes cluster on Azure provisioned with **Terraform + Ansible**, designed to fit 100% within the **Azure for Students** quota (4/6 vCPUs, 2/3 Public IPs), featuring **Rancher Dashboard**, a sample web workload (`demo-web`), and **New Relic** (`nri-bundle` for Infrastructure, Logs, and APM).
+
+### Architecture Summary
+| Node | Azure VM Size | vCPU / RAM / Disk | Subnet & NSG | Role |
+| :--- | :--- | :--- | :--- | :--- |
+| `vm-master` | `Standard_B2s_v2` | 2 vCPU / 8 GB / 40 GB | `snet-master` (`10.40.1.0/24`) | RKE2 Control Plane, etcd, cert-manager, Rancher |
+| `vm-worker` | `Standard_B2s` | 2 vCPU / 4 GB / 30 GB | `snet-worker` (`10.40.2.0/24`) | `demo-web` workload + New Relic agents |
+
+### Quick Start
+1. **Provision infrastructure:** `cd terraform && terraform init && terraform apply`
+2. **Bootstrap RKE2, Rancher & `demo-web`:** `cd ansible && ansible-playbook playbook.yml`
+3. **Install New Relic (`nri-bundle`):**
+   ```bash
+   ansible-playbook playbook.yml --tags newrelic -e "newrelic_license_key=YOUR_INGEST_KEY"
+   ```
+4. **Generate telemetry & observe:** Hit `http://app.<WORKER_IP>.nip.io/api/slow` and `/api/error`, then inspect metrics and logs in New Relic.
+5. **Save credits / Cleanup:** Deallocate VMs with `az vm deallocate` when idle, or destroy everything with `cd terraform && terraform destroy -auto-approve`.
