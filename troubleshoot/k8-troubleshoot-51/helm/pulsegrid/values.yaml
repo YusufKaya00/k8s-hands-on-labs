@@ -89,6 +89,7 @@ archiveWriter:
     storageClassName: managed-csi
     size: 1Gi
   securityContext:
+    fsGroup: 1000
     runAsNonRoot: true
     runAsUser: 1000
   resources:
