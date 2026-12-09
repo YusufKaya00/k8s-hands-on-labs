@@ -55,7 +55,6 @@ spec:
               done
           resources:
             {{- toYaml .Values.archiveWriter.resources | nindent 12 }}
-          
           volumeMounts:
             - name: archive-vol
               mountPath: /data
