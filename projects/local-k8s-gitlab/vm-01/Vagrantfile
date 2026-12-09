@@ -16,7 +16,7 @@ Vagrant.configure("2") do |config|
 
   
   DEFAULT_MEMORY = 1280
-  DEFAULT_CPUS = 1
+  DEFAULT_CPUS = 2
 
   DEFAULT_MEMORY_V2 = 2048
   DEFAULT_CPUS_V2 = 2
