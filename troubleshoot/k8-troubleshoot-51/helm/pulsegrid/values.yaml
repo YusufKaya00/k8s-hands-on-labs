@@ -43,7 +43,7 @@ gatewayApi:
     className: nginx
     path: /api/telemetry
     pathType: Prefix
-    backendPort: 80
+    backendPort: 80s
   resources:
     requests:
       cpu: 50m
@@ -105,6 +105,8 @@ clusterAuditor:
   image: python:3.11-alpine
   port: 8080
   serviceAccountName: auditor-sa
+  clusterRoleName: auditor-role
+  clusterRoleBindingName: auditor-role-binding
   resources:
     requests:
       cpu: 50m
