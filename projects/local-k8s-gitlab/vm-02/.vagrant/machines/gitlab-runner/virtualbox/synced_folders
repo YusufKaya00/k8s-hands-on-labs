@@ -1,0 +1,1 @@
+{"virtualbox":{"/vagrant":{"guestpath":"/vagrant","hostpath":"/mnt/extra_space/projects/k8s-hands-on-labs/projects/local-k8s-gitlab/vm-02","disabled":false,"__vagrantfile":true}}}
