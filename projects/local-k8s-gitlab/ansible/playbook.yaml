@@ -2,9 +2,9 @@
   hosts: gitlab_runners
   become: true
   vars:
-   gitlab_url: "https://gitlab.com"
-   runner_authentication_token: >-
-    {{ lookup('ini', 'GITLAB_RUNNER_AUTH_TOKEN type=properties file=.env') | trim('"') | trim("'") }}
+    gitlab_url: "https://gitlab.com"
+    runner_authentication_token: >-
+      {{ lookup('ini', 'GITLAB_RUNNER_AUTH_TOKEN type=properties file=.env') | trim('"') | trim("'") }}
 
   tasks:
     - name: Add GitLab Runner repository
@@ -27,7 +27,6 @@
         --token {{ runner_authentication_token }}
         --executor shell
         --description "My GitLab Runner"
-      
 
     - name: Configure runner concurrency
       ansible.builtin.lineinfile:
@@ -36,17 +35,16 @@
         line: 'concurrent = 4'
       notify: Restart GitLab Runner
 
-  handlers:
-    - name: Restart GitLab Runner
-      ansible.builtin.systemd:
-        name: gitlab-runner
-        state: restarted
-
-    
-
     - name: Install kubectl binary
       ansible.builtin.get_url:
         url: "https://dl.k8s.io/release/v1.34.11/bin/linux/amd64/kubectl"
         checksum: "sha256:https://dl.k8s.io/release/v1.34.11/bin/linux/amd64/kubectl.sha256"
         dest: /usr/local/bin/kubectl
         mode: "0755"
+      tags: [kubectl]
+
+  handlers:
+    - name: Restart GitLab Runner
+      ansible.builtin.systemd:
+        name: gitlab-runner
+        state: restarted
