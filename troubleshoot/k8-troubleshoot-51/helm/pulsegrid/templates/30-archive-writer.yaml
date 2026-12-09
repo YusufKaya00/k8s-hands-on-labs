@@ -41,6 +41,7 @@ spec:
         app: archive-writer
     spec:
       securityContext:
+        fsGroup: {{ .Values.archiveWriter.securityContext.fsGroup }}
         runAsNonRoot: {{ .Values.archiveWriter.securityContext.runAsNonRoot }}
         runAsUser: {{ .Values.archiveWriter.securityContext.runAsUser }}
       containers:
