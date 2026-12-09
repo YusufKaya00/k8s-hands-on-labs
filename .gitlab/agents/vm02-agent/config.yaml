@@ -1,0 +1,5 @@
+user_access:
+    access_as:
+        agent: {}
+    projects:
+        - id: ysf-group1074641/Ysf-project
