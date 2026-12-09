@@ -1,0 +1,107 @@
+global:
+  host: pulsegrid.local
+  namespaces:
+    ingress: pg-ingress
+    core: pg-core
+    data: pg-data
+    audit: pg-audit
+
+ingestApi:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  service:
+    type: ClusterIP
+    port: 80
+  ingress:
+    enabled: true
+    className: nginx
+    path: /ingest
+    pathType: Prefix
+  readinessProbe:
+    path: /healthz
+    initialDelaySeconds: 3
+    periodSeconds: 5
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+gatewayApi:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  upstreamUrl: "http://telemetry-svc.pg-core.svc.cluster.local:8080/metrics"
+  service:
+    type: ClusterIP
+    port: 80
+  ingress:
+    enabled: true
+    className: nginx
+    path: /api/telemetry
+    pathType: Prefix
+    backendPort: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+telemetrySvc:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  service:
+    type: ClusterIP
+    port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+alertRelay:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+archiveWriter:
+  replicaCount: 1
+  image: busybox:1.36
+  storage:
+    storageClassName: managed-csi
+    size: 1Gi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+
+clusterAuditor:
+  replicaCount: 1
+  image: python:3.11-alpine
+  port: 8080
+  serviceAccountName: auditor-sa
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
