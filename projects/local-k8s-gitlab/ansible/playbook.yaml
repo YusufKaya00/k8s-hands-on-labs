@@ -5,6 +5,7 @@
     gitlab_url: "https://gitlab.com"
     runner_authentication_token: >-
       {{ lookup('ini', 'GITLAB_RUNNER_AUTH_TOKEN type=properties file=.env') | trim('"') | trim("'") }}
+    # env dosyasından direkt değeri okuyarak tokeni bağlamayı sağlıyoruz. Bu sayede tokeni playbook içinde açıkça yazmak zorunda kalmıyoruz.
 
   tasks:
     - name: Add GitLab Runner repository
@@ -12,12 +13,14 @@
         curl -L https://packages.gitlab.com/install/repositories/runner/gitlab-runner/script.deb.sh | bash
       args:
         creates: /etc/apt/sources.list.d/runner_gitlab-runner.list
+    #repo ekleme işlemi, eğer repo zaten eklenmişse tekrar eklememesi için 'creates' parametresi ile kontrol sağlanıyor.
 
     - name: Install GitLab Runner
       ansible.builtin.apt:
         name: gitlab-runner
         state: present
         update_cache: true
+    # GitLab Runner kurulumunu sağlamak için apt modülü kullanılıyor ve paket listesi güncelleniyor.
 
     - name: Register GitLab Runner
       ansible.builtin.command: >
@@ -27,6 +30,8 @@
         --token {{ runner_authentication_token }}
         --executor shell
         --description "My GitLab Runner"
+      
+      #gitlab runnerı register etme executor olarak shell kulanıyoruz local lab işlemleri için ideal
 
     - name: Configure runner concurrency
       ansible.builtin.lineinfile:
@@ -34,7 +39,8 @@
         regexp: '^concurrent ='
         line: 'concurrent = 4'
       notify: Restart GitLab Runner
-
+   #runner a concurrency ayarı yapıyoruz, bu sayede aynı anda 4 job çalıştırabilir.
+    
     - name: Install kubectl binary
       ansible.builtin.get_url:
         url: "https://dl.k8s.io/release/v1.34.11/bin/linux/amd64/kubectl"
@@ -42,6 +48,7 @@
         dest: /usr/local/bin/kubectl
         mode: "0755"
       tags: [kubectl]
+    # ci içinde kubectl komutlarını çalıştıracabilmek için kubectl binary sini indiriyoruz ve çalıştırılabilir yapıyoruz.
 
   handlers:
     - name: Restart GitLab Runner
