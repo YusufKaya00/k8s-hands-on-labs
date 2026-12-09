@@ -1,0 +1,47 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+# Topoloji:
+#   - ansible-ctrl  (192.168.56.20) : Kubespray & Ansible kontrol düğümü
+#   - master-1      (192.168.56.21) : Kubernetes Control Plane + etcd
+#   - worker-1      (192.168.56.22) : Kubernetes Worker 1
+#   - worker-2      (192.168.56.23) : Kubernetes Worker 2
+#   - gitlab-runner (192.168.56.24) : Ayrı GitLab Runner VM
+
+NODES = [
+  { name: "ansible-ctrl",  ip: "192.168.56.20", cpus: 2, memory: 2048 },
+  { name: "master-1",      ip: "192.168.56.21", cpus: 2, memory: 2560 },
+  { name: "worker-1",      ip: "192.168.56.22", cpus: 2, memory: 2048 },
+  { name: "worker-2",      ip: "192.168.56.23", cpus: 2, memory: 2048 },
+  { name: "gitlab-runner", ip: "192.168.56.24", cpus: 2, memory: 1536 },
+]
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "ubuntu/jammy64"
+
+  # Guest Additions derlemesini kapat (SSH erişimi için gerekmez)
+  if Vagrant.has_plugin?("vagrant-vbguest")
+    config.vbguest.auto_update = false
+    config.vbguest.no_install  = true
+  end
+
+  NODES.each do |node|
+    config.vm.define node[:name] do |vm|
+      vm.vm.hostname = node[:name]
+      vm.vm.network "private_network", ip: node[:ip]
+
+      vm.vm.provider "virtualbox" do |vb|
+        vb.name         = "vm02-#{node[:name]}"
+        vb.linked_clone = true
+        vb.cpus         = node[:cpus]
+        vb.memory       = node[:memory]
+      end
+
+      # Şifresiz sudo (Ansible --become için)
+      vm.vm.provision "shell", inline: <<-SHELL
+        echo "vagrant ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/vagrant-nopasswd
+        chmod 0440 /etc/sudoers.d/vagrant-nopasswd
+      SHELL
+    end
+  end
+end
