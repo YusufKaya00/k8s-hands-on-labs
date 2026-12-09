@@ -1,0 +1,27 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.global.namespaces.ingress }}
+  labels:
+    app.kubernetes.io/part-of: pulsegrid
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.global.namespaces.core }}
+  labels:
+    app.kubernetes.io/part-of: pulsegrid
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.global.namespaces.data }}
+  labels:
+    app.kubernetes.io/part-of: pulsegrid
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.global.namespaces.audit }}
+  labels:
+    app.kubernetes.io/part-of: pulsegrid
