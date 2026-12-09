@@ -34,7 +34,7 @@ gatewayApi:
   replicaCount: 1
   image: python:3.11-alpine
   port: 8080
-  upstreamUrl: "http://telemetry-svc.pg-core.svc.cluster.local:8080/metrics"
+  upstreamUrl: "http://telemetry-svc.pg-core.svc.cluster.local:80/metrics"
   service:
     type: ClusterIP
     port: 80
