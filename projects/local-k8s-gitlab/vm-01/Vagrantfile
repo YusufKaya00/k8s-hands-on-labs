@@ -10,17 +10,13 @@ Vagrant.configure("2") do |config|
   if Vagrant.has_plugin?("vagrant-vbguest")
     config.vbguest.no_install = true   # veya config.vbguest.auto_update = false
   end
-
   config.ssh.insert_key = false
   config.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
-
   
   DEFAULT_MEMORY = 1280
   DEFAULT_CPUS = 2
-
   DEFAULT_MEMORY_V2 = 2048
   DEFAULT_CPUS_V2 = 2
-
 
   config.vm.define "master-1" do |m|
     m.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
@@ -41,8 +37,6 @@ Vagrant.configure("2") do |config|
       chmod 0440 /etc/sudoers.d/vagrant-nopasswd || true
     SHELL
   end
-
- 
   config.vm.define "master-2" do |m|
     m.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
     m.vm.hostname = "master-2"
@@ -54,14 +48,12 @@ Vagrant.configure("2") do |config|
       vb.cpus = DEFAULT_CPUS
       vb.linked_clone = true
     end
-
     m.vm.provision "shell", inline: <<-SHELL
       set -eux
       echo 'vagrant ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/vagrant-nopasswd
       chmod 0440 /etc/sudoers.d/vagrant-nopasswd || true
     SHELL
   end
-
   # --- Master 3
   config.vm.define "master-3" do |m|
     m.vm.box = "#{OS_DISTRO}/#{OS_VERSION}"
