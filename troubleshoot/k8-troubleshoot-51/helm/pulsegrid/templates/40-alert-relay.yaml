@@ -63,7 +63,7 @@ spec:
   type: {{ .Values.alertRelay.service.type }}
   selector:
     app: alert-relay
-    tier: edge
+    tier: core
   ports:
     - name: http
       port: {{ .Values.alertRelay.service.port }}
