@@ -29,7 +29,7 @@ spec:
           image: {{ .Values.alertRelay.image }}
           envFrom:
             - configMapRef:
-                name: alert-config
+                name: alerts-config
           command:
             - python3
             - -c
