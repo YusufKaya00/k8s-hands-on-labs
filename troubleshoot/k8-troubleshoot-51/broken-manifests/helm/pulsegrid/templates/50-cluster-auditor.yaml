@@ -1,0 +1,87 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.clusterAuditor.serviceAccountName }}
+  namespace: {{ .Values.global.namespaces.audit }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cluster-auditor
+  namespace: {{ .Values.global.namespaces.audit }}
+spec:
+  replicas: {{ .Values.clusterAuditor.replicaCount }}
+  selector:
+    matchLabels:
+      app: cluster-auditor
+  template:
+    metadata:
+      labels:
+        app: cluster-auditor
+    spec:
+      serviceAccountName: {{ .Values.clusterAuditor.serviceAccountName }}
+      containers:
+        - name: cluster-auditor
+          image: {{ .Values.clusterAuditor.image }}
+          command:
+            - python3
+            - -c
+            - |
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              import json, ssl, urllib.request
+
+              TOKEN_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/token"
+              CA_PATH = "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt"
+              API = "https://kubernetes.default.svc"
+
+              def k8s_get(path):
+                  with open(TOKEN_PATH) as f:
+                      token = f.read().strip()
+                  ctx = ssl.create_default_context(cafile=CA_PATH)
+                  req = urllib.request.Request(f"{API}{path}", headers={"Authorization": f"Bearer {token}"})
+                  with urllib.request.urlopen(req, context=ctx, timeout=3) as resp:
+                      return resp.status, json.loads(resp.read().decode())
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      try:
+                          _, pods = k8s_get("/api/v1/namespaces/pg-core/pods")
+                          _, svcs = k8s_get("/api/v1/namespaces/pg-core/services")
+                          _, nodes = k8s_get("/api/v1/nodes")
+                          payload = {
+                              "status": "ok",
+                              "scope": "audit-ready",
+                              "pg_core_pods": len(pods.get("items", [])),
+                              "pg_core_services": len(svcs.get("items", [])),
+                              "nodes": len(nodes.get("items", [])),
+                          }
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps(payload).encode())
+                      except Exception as exc:
+                          self.send_response(403)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({"status": "forbidden", "detail": str(exc)}).encode())
+
+              HTTPServer(("0.0.0.0", {{ .Values.clusterAuditor.port }}), Handler).serve_forever()
+          ports:
+            - name: http
+              containerPort: {{ .Values.clusterAuditor.port }}
+          resources:
+            {{- toYaml .Values.clusterAuditor.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cluster-auditor-svc
+  namespace: {{ .Values.global.namespaces.audit }}
+spec:
+  type: ClusterIP
+  selector:
+    app: cluster-auditor
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
