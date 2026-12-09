@@ -43,7 +43,7 @@ gatewayApi:
     className: nginx
     path: /api/telemetry
     pathType: Prefix
-    backendPort: 8080
+    backendPort: 80
   resources:
     requests:
       cpu: 50m
