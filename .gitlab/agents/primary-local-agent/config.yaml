@@ -1,6 +1,6 @@
 ci_access:
  projects:
-   - id: ysf-group1074641/Ysf-project
+   - id: ysf-group1074641/k8s-hands-on-labs
 
 
 observability:
