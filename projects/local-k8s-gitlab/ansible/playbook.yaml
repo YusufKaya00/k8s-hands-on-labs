@@ -36,13 +36,6 @@
         line: 'concurrent = 4'
       notify: Restart GitLab Runner
 
-  handlers:
-    - name: Restart GitLab Runner
-      ansible.builtin.systemd:
-        name: gitlab-runner
-        state: restarted
-
-    
     - name: Install Docker
       ansible.builtin.apt:
         name: docker.io
@@ -65,9 +58,16 @@
       notify: Restart GitLab Runner
       tags: [docker]
 
-      - name: Install kubectl binary
+    - name: Install kubectl binary
       ansible.builtin.get_url:
         url: "https://dl.k8s.io/release/v1.34.11/bin/linux/amd64/kubectl"
         checksum: "sha256:https://dl.k8s.io/release/v1.34.11/bin/linux/amd64/kubectl.sha256"
         dest: /usr/local/bin/kubectl
         mode: "0755"
+      tags: [kubectl]
+
+  handlers:
+    - name: Restart GitLab Runner
+      ansible.builtin.systemd:
+        name: gitlab-runner
+        state: restarted
