@@ -102,6 +102,7 @@ k8s-hands-on-labs/
     ├── k8-troubleshoot-48/          # StratoFlow v1.0 Multi-Layer Cascading Warm-Up Lab (4 Chains / 8 Root Causes)
     ├── k8-troubleshoot-49/          # CloudMesh v1.0 AKS Cascading Warm-Up Lab (5 Chains / 10 Root Causes)
     ├── k8-troubleshoot-50/          # NovaPay v1.0 AKS Cascading Warm-Up Lab (5 Chains / 10 Root Causes)
+    ├── k8-troubleshoot-51/          # PulseGrid v1.0 AKS Cascading Warm-Up Lab (5 Chains / 10 Root Causes + RBAC From Scratch)
     ├── tf-troubleshoot-1/           # Terraform Lab 1 (Azure): State Drift, Import (already exists), prevent_destroy
     ├── tf-troubleshoot-2/           # Terraform Lab 2 (local): State Lock, Lost State recovery, Refactor (moved / state mv)
     ├── tf-troubleshoot-3/           # Terraform Lab 3 (local): Broken code (5 errors incl. Cycle), -replace / secret rotation
@@ -242,6 +243,7 @@ k8s-hands-on-labs/
 * [**k8-troubleshoot-48:** StratoFlow v1.0 Multi-Layer Cascading Warm-Up Lab](./troubleshoot/k8-troubleshoot-48/README.md) — Blind-mode direct-Ingress Kind warm-up lab featuring 4 two-layer cascading chains (8 root causes): worker node `NoSchedule` taint without toleration hiding Ingress `pathType: Exact` (`404`), `configMapKeyRef` name typo hiding `livenessProbe` port mismatch, StatefulSet `serviceName` DNS mismatch hiding `NetworkPolicy` wrong `podSelector` label, and non-existent PVC `storageClassName` hiding RBAC `RoleBinding` wrong subject namespace.
 * [**k8-troubleshoot-49:** CloudMesh v1.0 AKS Cascading Warm-Up Lab](./troubleshoot/k8-troubleshoot-49/README.md) — Blind-mode AKS (`denmarkeast`) lab featuring 5 cascading chains (10 root causes: 5 network/cloud + 5 core K8s objects).
 * [**k8-troubleshoot-50:** NovaPay v1.0 AKS Cascading Warm-Up Lab](./troubleshoot/k8-troubleshoot-50/README.md) — Blind-mode AKS (`denmarkeast`) lab featuring 5 cascading chains (10 root causes: 5 network/cloud + 5 core K8s objects) across `np-edge`, `np-payments`, `np-ledger`, and `np-ops`.
+* [**k8-troubleshoot-51:** PulseGrid v1.0 AKS Cascading Warm-Up Lab](./troubleshoot/k8-troubleshoot-51/README.md) — Blind-mode AKS (`denmarkeast`) lab featuring 5 cascading chains (10 root causes: 5 network/cloud + 5 core K8s objects, including multi-hop cross-NS DNS/NetworkPolicy flow and authoring least-privilege RBAC from scratch) across `pg-ingress`, `pg-core`, `pg-data`, and `pg-audit`.
 
 ### 3. Curated Deep-Dive Tracks & Topic Labs (`lessons/`)
 * [**lessons/README.md:** Selected DevOps Mastery Tracks (`90DaysOfDevOps` Reference)](./lessons/README.md) — Structured theory links, YouTube sessions, and topic-specific labs across [**Logging & Tracing**](./lessons/01-logging-pipeline/README.md), [**Backup & Disaster Recovery**](./lessons/02-backup-disaster-recovery/README.md), [**Vault Secrets & Dynamic Credentials**](./lessons/03-secrets-management-vault/README.md), [**DevSecOps SAST/DAST & Runtime Defense**](./lessons/04-devsecops-runtime-security/README.md), and [**Day-2 Ops, Service Mesh & Ansible RBAC**](./lessons/05-day2-ops-rbac-platform/README.md).
@@ -353,6 +355,7 @@ Tüm projeler ve sorun giderme laboratuvarları hem yerel kümelerde (**Minikube
 * [**k8-troubleshoot-48:** StratoFlow v1.0 Çok Katmanlı Zincirleme Isınma Labı](./troubleshoot/k8-troubleshoot-48/README.md) — Doğrudan `Ingress -> Service -> Pod` mimarisiyle yerel Kind üzerinde 4 iki katmanlı zincirleme olay (8 kök neden): worker node `NoSchedule` taint/toleration eksikliği ardında Ingress `pathType: Exact` (`404`), `configMapKeyRef` ad hatası ardında `livenessProbe` port uyuşmazlığı, StatefulSet `serviceName` DNS uyuşmazlığı ardında `NetworkPolicy` yanlış `podSelector` etiketi ve olmayan PVC `storageClassName` ardında RBAC `RoleBinding` yanlış subject namespace.
 * [**k8-troubleshoot-49:** CloudMesh v1.0 AKS Zincirleme Isınma Labı](./troubleshoot/k8-troubleshoot-49/README.md) — AKS (`denmarkeast`) üzerinde 5 zincirleme olay (10 kök neden: 5 network/cloud + 5 genel K8s objesi).
 * [**k8-troubleshoot-50:** NovaPay v1.0 AKS Zincirleme Isınma Labı](./troubleshoot/k8-troubleshoot-50/README.md) — AKS (`denmarkeast`) üzerinde `np-edge`, `np-payments`, `np-ledger` ve `np-ops` namespace'leri boyunca 5 zincirleme olay (10 kök neden: 5 network/cloud + 5 genel K8s objesi).
+* [**k8-troubleshoot-51:** PulseGrid v1.0 AKS Zincirleme Isınma Labı](./troubleshoot/k8-troubleshoot-51/README.md) — AKS (`denmarkeast`) üzerinde `pg-ingress`, `pg-core`, `pg-data` ve `pg-audit` namespace'leri boyunca 5 zincirleme olay (10 kök neden: 5 network/cloud + 5 genel K8s objesi; çok katmanlı cross-NS DNS/NetworkPolicy akışı ve sıfırdan least-privilege RBAC yazma görevi).
 
 ---
 
