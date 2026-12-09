@@ -19,7 +19,7 @@ ingestApi:
     path: /ingest
     pathType: Prefix
   readinessProbe:
-    path: /readyz
+    path: /healthz
     initialDelaySeconds: 3
     periodSeconds: 5
   resources:
@@ -91,6 +91,13 @@ archiveWriter:
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
 
 clusterAuditor:
   replicaCount: 1
