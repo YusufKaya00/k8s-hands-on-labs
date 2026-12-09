@@ -15,7 +15,7 @@ ingestApi:
     port: 80
   ingress:
     enabled: true
-    className: nginx-external
+    className: nginx
     path: /ingest
     pathType: Prefix
   readinessProbe:
