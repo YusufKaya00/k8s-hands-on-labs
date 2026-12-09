@@ -4,5 +4,5 @@ deploy:
   script:
     - kubectl config get-contexts
     - kubectl config use-context ysf-group1074641/Ysf-project:primary-local-agent
-    - kubectl apply -f k8s/test.yaml
+    - kubectl apply -f projects/local-k8s-gitlab/k8s/test.yaml
     - kubectl get pods -A
