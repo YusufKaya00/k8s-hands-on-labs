@@ -20,7 +20,7 @@ metadata:
   namespace: flux-system
 spec:
   interval: 10m0s
-  path: ./clusters/vm02
+  path: ./projects/local-k8s-gitlab-flux/clusters/vm02
   prune: true
   sourceRef:
     kind: GitRepository

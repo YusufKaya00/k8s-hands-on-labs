@@ -13,3 +13,6 @@
 
 # Local Agent Instructions
 AGENTS.md
+
+# Vagrant local state & private keys
+.vagrant/
