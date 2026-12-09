@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alerts-config
+  namespace: {{ .Values.global.namespaces.core }}
+data:
+  ALERT_MODE: "active"
+  ALERT_REGION: "denmarkeast"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alert-relay
+  namespace: {{ .Values.global.namespaces.core }}
+spec:
+  replicas: {{ .Values.alertRelay.replicaCount }}
+  selector:
+    matchLabels:
+      app: alert-relay
+      tier: core
+  template:
+    metadata:
+      labels:
+        app: alert-relay
+        tier: core
+    spec:
+      containers:
+        - name: alert-relay
+          image: {{ .Values.alertRelay.image }}
+          envFrom:
+            - configMapRef:
+                name: alert-config
+          command:
+            - python3
+            - -c
+            - |
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+              import json, os
+
+              MODE = os.environ["ALERT_MODE"]
+              REGION = os.environ["ALERT_REGION"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      self.send_response(200)
+                      self.send_header("Content-Type", "application/json")
+                      self.end_headers()
+                      self.wfile.write(json.dumps({"service": "alert-relay", "mode": MODE, "region": REGION, "status": "ok"}).encode())
+
+              HTTPServer(("0.0.0.0", {{ .Values.alertRelay.port }}), Handler).serve_forever()
+          ports:
+            - name: http
+              containerPort: {{ .Values.alertRelay.port }}
+          resources:
+            {{- toYaml .Values.alertRelay.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alert-relay-lb
+  namespace: {{ .Values.global.namespaces.core }}
+spec:
+  type: {{ .Values.alertRelay.service.type }}
+  selector:
+    app: alert-relay
+    tier: edge
+  ports:
+    - name: http
+      port: {{ .Values.alertRelay.service.port }}
+      targetPort: http
