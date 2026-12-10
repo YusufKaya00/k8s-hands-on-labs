@@ -120,7 +120,7 @@ metadata:
   namespace: {{ .Values.namespaces.edge }}
 spec:
   type: ExternalName
-  externalName: inventory-svc.{{ .Values.namespaces.data }}.svc.cluster.local
+  externalName: inventory-svc.{{ .Values.namespaces.mesh }}.svc.cluster.local
 ---
 apiVersion: apps/v1
 kind: Deployment
