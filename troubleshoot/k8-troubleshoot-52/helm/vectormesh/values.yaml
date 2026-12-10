@@ -185,10 +185,10 @@ nodeInspector:
 
 meshSnapshotter:
   schedule: "*/1 * * * *"
-  suspend: true
+  suspend: false
   serviceAccountName: snapshotter-sa
   successfulJobsHistoryLimit: 2
-  failedJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 5
   resources:
     requests:
       cpu: 30m
