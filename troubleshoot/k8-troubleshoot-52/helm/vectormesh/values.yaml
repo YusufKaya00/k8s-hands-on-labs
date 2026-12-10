@@ -84,7 +84,7 @@ queryApi:
   ingress:
     enabled: true
     path: /query
-  initCheckUrl: "http://shard-0.shard-headless.vm-data.svc.cluster.local:9090/healthz"
+  initCheckUrl: "http://shard-0.shard-headless.vm-data.svc.cluster.local:8080/healthz"
   env:
     SHARD_URL: "http://shard-0.shard-headless.vm-data.svc.cluster.local:8080/state"
   resources:
