@@ -170,8 +170,6 @@ edgeLb:
     allowPrivilegeEscalation: false
 
 nodeInspector:
-  nodeSelector:
-    monitoring: enabled
   resources:
     requests:
       cpu: 30m
