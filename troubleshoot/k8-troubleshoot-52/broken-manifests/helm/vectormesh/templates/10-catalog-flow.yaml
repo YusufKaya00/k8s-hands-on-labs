@@ -1,0 +1,223 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: catalog-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: catalog-api
+spec:
+  replicas: {{ .Values.catalogApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: catalog-api
+  template:
+    metadata:
+      labels:
+        app: catalog-api
+    spec:
+      containers:
+        - name: catalog-api
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              UPSTREAM = os.environ["UPSTREAM_URL"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/catalog/items":
+                          try:
+                              with urllib.request.urlopen(UPSTREAM, timeout=3) as resp:
+                                  body = resp.read().decode("utf-8")
+                              self.send_response(200)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(json.dumps({
+                                  "service": "catalog-api",
+                                  "upstream": json.loads(body)
+                              }).encode("utf-8"))
+                          except Exception as exc:
+                              self.send_response(502)
+                              self.end_headers()
+                              self.wfile.write(f"upstream error: {exc}".encode("utf-8"))
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                      self.wfile.write(b"not found")
+                  def log_message(self, fmt, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          env:
+            - name: UPSTREAM_URL
+              value: {{ .Values.catalogApi.env.UPSTREAM_URL | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.catalogApi.probes.readiness.path }}
+              port: {{ .Values.catalogApi.probes.readiness.port }}
+            initialDelaySeconds: {{ .Values.catalogApi.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.catalogApi.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.catalogApi.probes.liveness.path }}
+              port: {{ .Values.catalogApi.probes.liveness.port }}
+            initialDelaySeconds: {{ .Values.catalogApi.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.catalogApi.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.catalogApi.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.catalogApi.securityContext | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: catalog-svc
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  type: {{ .Values.catalogApi.service.type }}
+  selector:
+    app: catalog-api
+  ports:
+    - name: http
+      port: {{ .Values.catalogApi.service.port }}
+      targetPort: {{ .Values.catalogApi.service.targetPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: catalog-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: {{ .Values.global.ingressClassName }}
+  rules:
+    - host: {{ .Values.global.ingressHost }}
+      http:
+        paths:
+          - path: {{ .Values.catalogApi.ingress.path }}
+            pathType: Exact
+            backend:
+              service:
+                name: catalog-svc
+                port:
+                  number: {{ .Values.catalogApi.service.port }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-alias
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  type: ExternalName
+  externalName: inventory-svc.{{ .Values.namespaces.data }}.svc.cluster.local
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory-api
+  namespace: {{ .Values.namespaces.mesh }}
+  labels:
+    app: inventory-api
+spec:
+  replicas: {{ .Values.inventoryApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: inventory-api
+  template:
+    metadata:
+      labels:
+        app: inventory-api
+    spec:
+      containers:
+        - name: inventory-api
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/items":
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({"items": ["router-x1", "switch-s4"], "status": "ok"}).encode("utf-8"))
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, fmt, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.inventoryApi.probes.readiness.path }}
+              port: {{ .Values.inventoryApi.probes.readiness.port }}
+            initialDelaySeconds: {{ .Values.inventoryApi.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.inventoryApi.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.inventoryApi.probes.liveness.path }}
+              port: {{ .Values.inventoryApi.probes.liveness.port }}
+            initialDelaySeconds: {{ .Values.inventoryApi.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.inventoryApi.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.inventoryApi.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.inventoryApi.securityContext | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory-svc
+  namespace: {{ .Values.namespaces.mesh }}
+spec:
+  type: {{ .Values.inventoryApi.service.type }}
+  selector:
+    app: inventory-api
+  ports:
+    - name: http
+      port: {{ .Values.inventoryApi.service.port }}
+      targetPort: {{ .Values.inventoryApi.service.targetPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: inventory-ingress-netpol
+  namespace: {{ .Values.namespaces.mesh }}
+spec:
+  podSelector:
+    matchLabels:
+      app: inventory-api
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.namespaces.ops }}
+      ports:
+        - protocol: TCP
+          port: 8080
