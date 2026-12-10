@@ -145,7 +145,7 @@ edgeLb:
     type: LoadBalancer
     externalTrafficPolicy: Local
     port: 80
-    targetPort: 9000
+    targetPort: 8080
   resources:
     requests:
       cpu: 50m
