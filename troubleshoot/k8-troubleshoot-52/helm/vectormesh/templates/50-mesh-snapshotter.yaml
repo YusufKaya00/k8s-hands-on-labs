@@ -7,11 +7,24 @@ metadata:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: {{ .Values.meshSnapshotter.serviceAccountName }}
+  name: {{ .Values.meshSnapshotter.clusterRoleName }}
 rules:
   - apiGroups: [""]
     resources: ["pods", "services", "nodes","namespaces"]
     verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: {{ .Values.meshSnapshotter.clusterRoleBindingName }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: {{ .Values.meshSnapshotter.clusterRoleName }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.meshSnapshotter.serviceAccountName }}
+    namespace: {{ .Values.namespaces.ops }} 
 ---
 apiVersion: batch/v1
 kind: CronJob
