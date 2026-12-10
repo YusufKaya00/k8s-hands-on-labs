@@ -191,6 +191,8 @@ meshSnapshotter:
   failedJobsHistoryLimit: 5
   clusterRoleName: snapshotter-role
   clusterRoleBindingName: snapshotter-rolebinding
+  rolebindingName: snapshotter-mesh-rolebinding
+  roleName: snapshotter-mesh-role
   resources:
     requests:
       cpu: 30m
