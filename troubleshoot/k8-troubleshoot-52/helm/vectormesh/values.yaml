@@ -22,7 +22,7 @@ catalogApi:
     enabled: true
     path: /catalog
   env:
-    UPSTREAM_URL: "http://inventory-alias.vm-edge.svc.cluster.local:8080/items"
+    UPSTREAM_URL: "http://inventory-alias.vm-data.svc.cluster.local:8080/items"
   resources:
     requests:
       cpu: 50m
