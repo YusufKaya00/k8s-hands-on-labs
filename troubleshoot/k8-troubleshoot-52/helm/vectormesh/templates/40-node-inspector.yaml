@@ -41,3 +41,9 @@ spec:
             {{- toYaml .Values.nodeInspector.resources | nindent 12 }}
           securityContext:
             {{- toYaml .Values.nodeInspector.securityContext | nindent 12 }}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
