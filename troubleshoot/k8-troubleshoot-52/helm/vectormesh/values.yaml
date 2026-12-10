@@ -189,6 +189,8 @@ meshSnapshotter:
   serviceAccountName: snapshotter-sa
   successfulJobsHistoryLimit: 2
   failedJobsHistoryLimit: 5
+  clusterRoleName: snapshotter-role
+  clusterRoleBindingName: snapshotter-rolebinding
   resources:
     requests:
       cpu: 30m
