@@ -169,7 +169,7 @@ spec:
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: shard-node
+  name: shard
   namespace: {{ .Values.namespaces.data }}
 spec:
   serviceName: shard-svc

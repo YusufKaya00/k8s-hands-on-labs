@@ -1,0 +1,252 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: query-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: query-api
+spec:
+  replicas: {{ .Values.queryApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: query-api
+  template:
+    metadata:
+      labels:
+        app: query-api
+    spec:
+      initContainers:
+        - name: wait-for-shard
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import sys, urllib.request
+              url = {{ .Values.queryApi.initCheckUrl | quote }}
+              print(f"Checking shard readiness at {url} ...")
+              try:
+                  with urllib.request.urlopen(url, timeout=4) as r:
+                      if r.status == 200:
+                          print("Shard is reachable!")
+                          sys.exit(0)
+              except Exception as exc:
+                  print(f"Shard check failed: {exc}")
+                  sys.exit(1)
+          securityContext:
+            {{- toYaml .Values.queryApi.securityContext | nindent 12 }}
+      containers:
+        - name: query-api
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              SHARD_URL = os.environ["SHARD_URL"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/query/state":
+                          try:
+                              with urllib.request.urlopen(SHARD_URL, timeout=3) as resp:
+                                  body = resp.read().decode("utf-8")
+                              self.send_response(200)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(json.dumps({
+                                  "service": "query-api",
+                                  "shard": json.loads(body)
+                              }).encode("utf-8"))
+                          except Exception as exc:
+                              self.send_response(502)
+                              self.end_headers()
+                              self.wfile.write(f"shard error: {exc}".encode("utf-8"))
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, fmt, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          env:
+            - name: SHARD_URL
+              value: {{ .Values.queryApi.env.SHARD_URL | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.queryApi.probes.readiness.path }}
+              port: {{ .Values.queryApi.probes.readiness.port }}
+            initialDelaySeconds: {{ .Values.queryApi.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.queryApi.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.queryApi.probes.liveness.path }}
+              port: {{ .Values.queryApi.probes.liveness.port }}
+            initialDelaySeconds: {{ .Values.queryApi.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.queryApi.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.queryApi.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.queryApi.securityContext | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: query-svc
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  type: {{ .Values.queryApi.service.type }}
+  selector:
+    app: query-api
+  ports:
+    - name: http
+      port: {{ .Values.queryApi.service.port }}
+      targetPort: {{ .Values.queryApi.service.targetPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: query-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: {{ .Values.global.ingressClassName }}
+  rules:
+    - host: {{ .Values.global.ingressHost }}
+      http:
+        paths:
+          - path: {{ .Values.queryApi.ingress.path }}
+            pathType: Prefix
+            backend:
+              service:
+                name: query-svc
+                port:
+                  number: {{ .Values.queryApi.service.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: query-egress-netpol
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  podSelector:
+    matchLabels:
+      app: query-api
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.namespaces.data }}
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shard-headless
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  clusterIP: None
+  selector:
+    app: shard-node
+  ports:
+    - name: http
+      port: {{ .Values.shardNode.port }}
+      targetPort: {{ .Values.shardNode.port }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: shard
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  serviceName: shard-svc
+  replicas: {{ .Values.shardNode.replicaCount }}
+  selector:
+    matchLabels:
+      app: shard-node
+  template:
+    metadata:
+      labels:
+        app: shard-node
+    spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.shardNode.securityContext.runAsNonRoot }}
+        runAsUser: {{ .Values.shardNode.securityContext.runAsUser }}
+        fsGroup: {{ .Values.shardNode.securityContext.fsGroup }}
+      containers:
+        - name: shard-node
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import json, socket
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              with open("/var/lib/shard/boot.txt", "w") as f:
+                  f.write(socket.gethostname())
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/state":
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({
+                              "shard": socket.gethostname(),
+                              "state": "synced"
+                          }).encode("utf-8"))
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, fmt, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          ports:
+            - name: http
+              containerPort: 8080
+          volumeMounts:
+            - name: shard-data
+              mountPath: /var/lib/shard
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.shardNode.probes.readiness.path }}
+              port: {{ .Values.shardNode.probes.readiness.port }}
+            initialDelaySeconds: {{ .Values.shardNode.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.shardNode.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.shardNode.probes.liveness.path }}
+              port: {{ .Values.shardNode.probes.liveness.port }}
+            initialDelaySeconds: {{ .Values.shardNode.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.shardNode.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.shardNode.resources | nindent 12 }}
+  volumeClaimTemplates:
+    - metadata:
+        name: shard-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        storageClassName: {{ .Values.shardNode.storage.storageClassName }}
+        resources:
+          requests:
+            storage: {{ .Values.shardNode.storage.size }}
