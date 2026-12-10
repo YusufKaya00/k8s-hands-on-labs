@@ -155,7 +155,7 @@ edgeLb:
       memory: 128Mi
   probes:
     readiness:
-      path: /ready
+      path: /healthz
       port: 8080
       initialDelaySeconds: 3
       periodSeconds: 5
