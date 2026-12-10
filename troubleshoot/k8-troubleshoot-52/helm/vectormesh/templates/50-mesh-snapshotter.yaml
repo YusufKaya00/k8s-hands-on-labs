@@ -48,7 +48,7 @@ roleRef:
 subjects:
   - kind: ServiceAccount
     name: {{ .Values.meshSnapshotter.serviceAccountName }}
-    namespace: {{ .Values.namespaces.mesh }}
+    namespace: {{ .Values.namespaces.ops }}
 ---
 apiVersion: batch/v1
 kind: CronJob
