@@ -178,7 +178,7 @@ metadata:
   name: shard
   namespace: {{ .Values.namespaces.data }}
 spec:
-  serviceName: shard-svc
+  serviceName: shard-headless
   replicas: {{ .Values.shardNode.replicaCount }}
   selector:
     matchLabels:
