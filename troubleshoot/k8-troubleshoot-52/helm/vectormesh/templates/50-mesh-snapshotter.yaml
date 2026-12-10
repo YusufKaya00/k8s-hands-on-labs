@@ -14,6 +14,16 @@ rules:
     verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ .Values.meshSnapshotter.roleName }}
+  namespace: {{ .Values.namespaces.mesh }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
   name: {{ .Values.meshSnapshotter.clusterRoleBindingName }}
@@ -25,6 +35,20 @@ subjects:
   - kind: ServiceAccount
     name: {{ .Values.meshSnapshotter.serviceAccountName }}
     namespace: {{ .Values.namespaces.ops }} 
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ .Values.meshSnapshotter.rolebindingName }}
+  namespace: {{ .Values.namespaces.mesh }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ .Values.meshSnapshotter.roleName }}
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.meshSnapshotter.serviceAccountName }}
+    namespace: {{ .Values.namespaces.mesh }}
 ---
 apiVersion: batch/v1
 kind: CronJob
