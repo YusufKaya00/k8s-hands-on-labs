@@ -1,0 +1,204 @@
+namespaces:
+  edge: vm-edge
+  mesh: vm-mesh
+  data: vm-data
+  ops: vm-ops
+
+global:
+  ingressHost: vectormesh.local
+  ingressClassName: nginx
+  image:
+    repository: python
+    tag: "3.11-alpine"
+    pullPolicy: IfNotPresent
+
+catalogApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  ingress:
+    enabled: true
+    path: /catalog
+  env:
+    UPSTREAM_URL: "http://inventory-alias.vm-edge.svc.cluster.local:8080/items"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+inventoryApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 8080
+    targetPort: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+queryApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  ingress:
+    enabled: true
+    path: /query
+  initCheckUrl: "http://shard-0.shard-headless.vm-data.svc.cluster.local:9090/healthz"
+  env:
+    SHARD_URL: "http://shard-0.shard-headless.vm-data.svc.cluster.local:8080/state"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+shardNode:
+  replicaCount: 1
+  port: 8080
+  storage:
+    storageClassName: managed-csi
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+
+edgeLb:
+  replicaCount: 1
+  service:
+    type: LoadBalancer
+    externalTrafficPolicy: Local
+    port: 80
+    targetPort: 9000
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /ready
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+nodeInspector:
+  nodeSelector:
+    monitoring: enabled
+  resources:
+    requests:
+      cpu: 30m
+      memory: 48Mi
+    limits:
+      cpu: 100m
+      memory: 96Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+
+meshSnapshotter:
+  schedule: "*/1 * * * *"
+  suspend: true
+  serviceAccountName: snapshotter-sa
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  resources:
+    requests:
+      cpu: 30m
+      memory: 48Mi
+    limits:
+      cpu: 100m
+      memory: 96Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
