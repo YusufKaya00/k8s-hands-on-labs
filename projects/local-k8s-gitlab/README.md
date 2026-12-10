@@ -1,4 +1,4 @@
-# Local Kubernetes (Vagrant + Kubespray) & Self-Hosted GitLab CI/CD
+# Local Kubernetes with Vagrant & Kubespray + Self-Hosted GitLab Runner & Agent CI/CD (Lokal Kubernetes Kurulumu)
 
 > **[🇹🇷 Türkçe](#-türkçe) | [🇬🇧 English](#-english)**
 
