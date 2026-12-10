@@ -4,6 +4,15 @@ metadata:
   name: {{ .Values.meshSnapshotter.serviceAccountName }}
   namespace: {{ .Values.namespaces.ops }}
 ---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Values.meshSnapshotter.serviceAccountName }}
+rules:
+  - apiGroups: [""]
+    resources: ["pods", "services", "nodes","namespaces"]
+    verbs: ["get", "list"]
+---
 apiVersion: batch/v1
 kind: CronJob
 metadata:
