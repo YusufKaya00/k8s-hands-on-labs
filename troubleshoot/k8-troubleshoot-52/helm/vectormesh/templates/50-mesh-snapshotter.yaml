@@ -56,6 +56,6 @@ spec:
 
                   print("SNAPSHOT_OK " + json.dumps(summary))
               resources:
-                {{- toYaml .Values.meshSnapshotter.resources | nindent 12 }}
+                {{- toYaml .Values.meshSnapshotter.resources | nindent 16 }}
               securityContext:
-                {{- toYaml .Values.meshSnapshotter.securityContext | nindent 12 }}
+                {{- toYaml .Values.meshSnapshotter.securityContext | nindent 16 }}
