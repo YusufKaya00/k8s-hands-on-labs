@@ -106,7 +106,7 @@ spec:
       http:
         paths:
           - path: {{ .Values.catalogApi.ingress.path }}
-            pathType: Exact
+            pathType: Prefix
             backend:
               service:
                 name: catalog-svc
