@@ -76,4 +76,4 @@ spec:
   ports:
     - name: http
       port: {{ .Values.telemetryLb.service.port }}
-      targetPort: web
+      targetPort: http
