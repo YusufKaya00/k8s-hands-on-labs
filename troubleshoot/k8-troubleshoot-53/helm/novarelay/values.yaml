@@ -82,7 +82,7 @@ uploadApi:
     targetPort: 8080
   ingress:
     path: /upload
-    proxyBodySize: "128k"
+    proxyBodySize: "10m"
   secretName: upload-secret
   resources:
     requests:
