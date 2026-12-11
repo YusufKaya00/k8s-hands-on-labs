@@ -3,7 +3,29 @@ kind: ServiceAccount
 metadata:
   name: {{ .Values.policyAuditor.serviceAccountName }}
   namespace: {{ .Values.namespaces.sec }}
-automountServiceAccountToken: false
+automountServiceAccountToken: true
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: policy-auditor-role
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: policy-auditor-binding
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: policy-auditor-role
+subjects:
+  - kind: ServiceAccount
+    name: {{ .Values.policyAuditor.serviceAccountName }}
+    namespace: {{ .Values.namespaces.sec }} 
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -56,3 +78,14 @@ spec:
             {{- toYaml .Values.policyAuditor.resources | nindent 12 }}
           securityContext:
             {{- toYaml .Values.policyAuditor.securityContext | nindent 12 }}
+          volumemounts:
+            - name: sa-token
+              mountPath: /var/run/secrets/kubernetes.io/serviceaccount
+              readOnly: true
+    volumes:
+      - name: sa-token
+        projected:
+          sources:
+            - serviceAccountToken:
+                path: token
+                expirationSeconds: 3600
