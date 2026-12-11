@@ -1,0 +1,169 @@
+namespaces:
+  edge: nr-edge
+  core: nr-core
+  jobs: nr-jobs
+  sec: nr-sec
+
+global:
+  ingressHost: novarelay.local
+  ingressClassName: nginx
+  image:
+    repository: python
+    tag: "3.11-alpine"
+    pullPolicy: IfNotPresent
+
+ordersApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  ingress:
+    path: /orders
+  env:
+    PRICING_URL: "http://pricing-svc.nr-core.svc.cluster.local:8080/quote"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+pricingApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 8080
+    targetPort: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+uploadApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  ingress:
+    path: /upload
+    proxyBodySize: "2m"
+  secretName: upload-secret
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+telemetryLb:
+  replicaCount: 1
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 6
+      periodSeconds: 5
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+ledgerCompactor:
+  replicaCount: 1
+  storage:
+    storageClassName: managed-csi
+    accessMode: ReadWriteOnce
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      cpu: 150m
+      memory: 160Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+
+policyAuditor:
+  replicaCount: 1
+  serviceAccountName: auditor-sa
+  resources:
+    requests:
+      cpu: 40m
+      memory: 64Mi
+    limits:
+      cpu: 120m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
