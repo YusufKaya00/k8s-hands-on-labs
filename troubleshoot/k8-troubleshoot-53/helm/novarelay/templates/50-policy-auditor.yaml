@@ -81,7 +81,8 @@ spec:
           volumemounts:
             - name: sa-token
               mountPath: /var/run/secrets/kubernetes.io/serviceaccount
-      volumes:
+              readOnly: true
+    volumes:
         - name: sa-token
           projected:
             sources:
