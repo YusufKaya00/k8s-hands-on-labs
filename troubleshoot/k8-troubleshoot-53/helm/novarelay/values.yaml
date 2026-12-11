@@ -139,7 +139,7 @@ ledgerCompactor:
   replicaCount: 1
   storage:
     storageClassName: managed-csi
-    accessMode: ReadWriteMany
+    accessMode: ReadWriteOnce
     size: 1Gi
   resources:
     requests:
