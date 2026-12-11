@@ -127,7 +127,7 @@ telemetryLb:
       periodSeconds: 5
     liveness:
       path: /healthz
-      port: 8081
+      port: 8080
       initialDelaySeconds: 6
       periodSeconds: 5
   securityContext:
