@@ -219,7 +219,7 @@ spec:
   type: {{ .Values.pricingApi.service.type }}
   selector:
     app: pricing-api
-    track: stable
+    track: canary
   ports:
     - name: http
       port: {{ .Values.pricingApi.service.port }}
