@@ -1,0 +1,58 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.policyAuditor.serviceAccountName }}
+  namespace: {{ .Values.namespaces.sec }}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: policy-auditor
+  namespace: {{ .Values.namespaces.sec }}
+  labels:
+    app: policy-auditor
+spec:
+  replicas: {{ .Values.policyAuditor.replicaCount }}
+  selector:
+    matchLabels:
+      app: policy-auditor
+  template:
+    metadata:
+      labels:
+        app: policy-auditor
+    spec:
+      serviceAccountName: {{ .Values.policyAuditor.serviceAccountName }}
+      containers:
+        - name: policy-auditor
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import json, ssl, time, urllib.request
+
+              base = "https://kubernetes.default.svc"
+              while True:
+                  try:
+                      token = open("/var/run/secrets/kubernetes.io/serviceaccount/token").read().strip()
+                      ctx = ssl.create_default_context(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+                      headers = {"Authorization": f"Bearer {token}"}
+                      checks = [
+                          ("core-deployments", f"{base}/apis/apps/v1/namespaces/{{ .Values.namespaces.core }}/deployments"),
+                          ("cluster-namespaces", f"{base}/api/v1/namespaces"),
+                      ]
+                      summary = {}
+                      for name, url in checks:
+                          req = urllib.request.Request(url, headers=headers)
+                          with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
+                              data = json.loads(resp.read().decode("utf-8"))
+                              summary[name] = len(data.get("items", []))
+                      print("AUDIT_OK " + json.dumps(summary))
+                  except Exception as exc:
+                      print(f"AUDIT_ERR: {exc}")
+                  time.sleep(10)
+          resources:
+            {{- toYaml .Values.policyAuditor.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.policyAuditor.securityContext | nindent 12 }}
