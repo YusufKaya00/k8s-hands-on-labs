@@ -139,7 +139,7 @@ spec:
               kubernetes.io/metadata.name: {{ .Values.namespaces.core }}
       ports:
         - protocol: TCP
-          port: 9090
+          port: 8080
 ---
 apiVersion: apps/v1
 kind: Deployment
