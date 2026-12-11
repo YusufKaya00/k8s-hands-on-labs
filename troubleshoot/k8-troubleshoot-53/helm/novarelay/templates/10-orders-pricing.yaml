@@ -101,7 +101,7 @@ metadata:
 spec:
   ingressClassName: {{ .Values.global.ingressClassName }}
   rules:
-    - host: novarelay.internal
+    - host: {{ .Values.global.ingressHost }}
       http:
         paths:
           - path: {{ .Values.ordersApi.ingress.path }}
