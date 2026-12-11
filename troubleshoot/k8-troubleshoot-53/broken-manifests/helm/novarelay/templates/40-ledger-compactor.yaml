@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: jobs-limitrange
+  namespace: {{ .Values.namespaces.jobs }}
+spec:
+  limits:
+    - type: Container
+      max:
+        cpu: 300m
+        memory: 192Mi
+      min:
+        cpu: 20m
+        memory: 32Mi
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: compactor-pvc
+  namespace: {{ .Values.namespaces.jobs }}
+spec:
+  accessModes:
+    - {{ .Values.ledgerCompactor.storage.accessMode }}
+  storageClassName: {{ .Values.ledgerCompactor.storage.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.ledgerCompactor.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger-compactor
+  namespace: {{ .Values.namespaces.jobs }}
+  labels:
+    app: ledger-compactor
+spec:
+  replicas: {{ .Values.ledgerCompactor.replicaCount }}
+  selector:
+    matchLabels:
+      app: ledger-compactor
+  template:
+    metadata:
+      labels:
+        app: ledger-compactor
+    spec:
+      securityContext:
+        runAsNonRoot: {{ .Values.ledgerCompactor.securityContext.runAsNonRoot }}
+        runAsUser: {{ .Values.ledgerCompactor.securityContext.runAsUser }}
+        fsGroup: {{ .Values.ledgerCompactor.securityContext.fsGroup }}
+      containers:
+        - name: ledger-compactor
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import json, time
+              while True:
+                  with open("/data/compactor.json", "w") as f:
+                      json.dump({"status": "compacted", "ts": int(time.time())}, f)
+                  print("COMPACTOR_OK")
+                  time.sleep(15)
+          volumeMounts:
+            - name: ledger-data
+              mountPath: /data
+          resources:
+            {{- toYaml .Values.ledgerCompactor.resources | nindent 12 }}
+      volumes:
+        - name: ledger-data
+          persistentVolumeClaim:
+            claimName: compactor-pvc
