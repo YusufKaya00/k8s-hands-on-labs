@@ -41,7 +41,7 @@ spec:
         - key: pool
           operator: Equal
           value: batch
-          effect: NoExecute
+          effect: NoSchedule
       securityContext:
         {{- toYaml .Values.archiveWorker.securityContext | nindent 8 }}
       containers:
