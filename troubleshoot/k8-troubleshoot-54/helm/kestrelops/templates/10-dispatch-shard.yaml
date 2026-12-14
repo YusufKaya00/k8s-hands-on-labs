@@ -133,6 +133,12 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    - to:
+        - namespaceSelector:
+            kuber
+      ports:
+        - protocol: TCP
+          port: 8080
 ---
 apiVersion: v1
 kind: Service
