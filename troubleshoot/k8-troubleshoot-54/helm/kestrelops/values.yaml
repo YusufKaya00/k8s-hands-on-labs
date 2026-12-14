@@ -164,7 +164,9 @@ rbacScanner:
   replicaCount: 1
   serviceAccountName: scanner-sa
   clusterRoleName: scanner-role
+  clusterRoleNameStorage: scanner-role-storage
   roleBindingName: scanner-binding
+  roleBindingNameStorage: scanner-binding-storage
   resources:
     requests:
       cpu: 50m
