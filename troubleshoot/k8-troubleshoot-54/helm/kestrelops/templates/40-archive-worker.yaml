@@ -64,7 +64,7 @@ spec:
             - name: archive-data
               mountPath: /data
           volumeMounts:
-            - name: archive-data
+            - name: archive-data-tmp
               mountPath: /tmp
           resources:
             {{- toYaml .Values.archiveWorker.resources | nindent 12 }}
