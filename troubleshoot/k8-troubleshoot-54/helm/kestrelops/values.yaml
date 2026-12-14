@@ -113,7 +113,7 @@ ingestLb:
   service:
     type: LoadBalancer
     port: 80
-    targetPort: 9090
+    targetPort: 8080
   resources:
     requests:
       cpu: 50m
