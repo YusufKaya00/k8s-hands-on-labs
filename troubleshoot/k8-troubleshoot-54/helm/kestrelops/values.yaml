@@ -163,6 +163,8 @@ archiveWorker:
 rbacScanner:
   replicaCount: 1
   serviceAccountName: scanner-sa
+  clusterRoleName: scanner-role
+  roleBindingName: scanner-binding
   resources:
     requests:
       cpu: 50m
