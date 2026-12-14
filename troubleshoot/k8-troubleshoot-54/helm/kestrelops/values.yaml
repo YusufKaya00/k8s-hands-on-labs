@@ -81,7 +81,7 @@ reportApi:
     targetPort: 8080
   ingress:
     path: /reports
-    proxyReadTimeout: "1"
+    proxyReadTimeout: "5"
   configMapName: report-config
   env:
     EXPORT_DELAY_SEC: "3"
