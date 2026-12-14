@@ -81,7 +81,7 @@ metadata:
   name: ingest-lb-svc
   namespace: {{ .Values.namespaces.data }}
   annotations:
-    service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+    service.beta.kubernetes.io/azure-load-balancer-internal: "false"
 spec:
   type: {{ .Values.ingestLb.service.type }}
   selector:
