@@ -45,7 +45,7 @@ spec:
                           return
                       if self.path == "/reports/export":
                           time.sleep(DELAY)
-                          with open("/etc/report/settings.json", "r", encoding="utf-8") as fh:
+                          with open("/etc/report/report.json", "r", encoding="utf-8") as fh:
                               cfg = json.load(fh)
                           self.send_response(200)
                           self.send_header("Content-Type", "application/json")
