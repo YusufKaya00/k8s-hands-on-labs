@@ -1,0 +1,73 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: archive-pvc
+  namespace: {{ .Values.namespaces.batch }}
+spec:
+  accessModes:
+    - {{ .Values.archiveWorker.storage.accessMode }}
+  storageClassName: {{ .Values.archiveWorker.storage.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.archiveWorker.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: archive-worker
+  namespace: {{ .Values.namespaces.batch }}
+  labels:
+    app: archive-worker
+spec:
+  replicas: {{ .Values.archiveWorker.replicaCount }}
+  selector:
+    matchLabels:
+      app: archive-worker
+  template:
+    metadata:
+      labels:
+        app: archive-worker
+    spec:
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: pool
+                    operator: In
+                    values:
+                      - batch
+      tolerations:
+        - key: pool
+          operator: Equal
+          value: batch
+          effect: NoExecute
+      securityContext:
+        {{- toYaml .Values.archiveWorker.securityContext | nindent 8 }}
+      containers:
+        - name: archive-worker
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import time
+
+              while True:
+                  with open("/tmp/archive.lock", "w", encoding="utf-8") as lock:
+                      lock.write(str(int(time.time())))
+                  with open("/data/archive.log", "a", encoding="utf-8") as out:
+                      out.write(f"archived {int(time.time())}\n")
+                  print("ARCHIVE_OK")
+                  time.sleep(10)
+          volumeMounts:
+            - name: archive-data
+              mountPath: /data
+          resources:
+            {{- toYaml .Values.archiveWorker.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.archiveWorker.containerSecurityContext | nindent 12 }}
+      volumes:
+        - name: archive-data
+          persistentVolumeClaim:
+            claimName: archive-pvc

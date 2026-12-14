@@ -1,0 +1,220 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dispatch-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: dispatch-api
+spec:
+  replicas: {{ .Values.dispatchApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: dispatch-api
+  template:
+    metadata:
+      labels:
+        app: dispatch-api
+    spec:
+      containers:
+        - name: dispatch-api
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              SHARD_URL = os.environ["SHARD_URL"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/dispatch/snapshot":
+                          try:
+                              with urllib.request.urlopen(SHARD_URL, timeout=3) as resp:
+                                  body = resp.read().decode("utf-8")
+                              self.send_response(200)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(json.dumps({
+                                  "service": "dispatch-api",
+                                  "shard": json.loads(body)
+                              }).encode("utf-8"))
+                          except Exception as exc:
+                              self.send_response(502)
+                              self.end_headers()
+                              self.wfile.write(f"upstream error: {exc}".encode("utf-8"))
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, fmt, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          env:
+            - name: SHARD_URL
+              value: {{ .Values.dispatchApi.env.SHARD_URL | quote }}
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.dispatchApi.probes.readiness.path }}
+              port: {{ .Values.dispatchApi.probes.readiness.port }}
+            initialDelaySeconds: {{ .Values.dispatchApi.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.dispatchApi.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.dispatchApi.probes.liveness.path }}
+              port: {{ .Values.dispatchApi.probes.liveness.port }}
+            initialDelaySeconds: {{ .Values.dispatchApi.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.dispatchApi.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.dispatchApi.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.dispatchApi.securityContext | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: dispatch-svc
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  type: {{ .Values.dispatchApi.service.type }}
+  selector:
+    app: dispatch-api
+  ports:
+    - name: http
+      port: {{ .Values.dispatchApi.service.port }}
+      targetPort: {{ .Values.dispatchApi.service.targetPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: dispatch-ingress
+  namespace: {{ .Values.namespaces.edge }}
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+spec:
+  ingressClassName: {{ .Values.global.ingressClassName }}
+  rules:
+    - host: {{ .Values.global.ingressHost }}
+      http:
+        paths:
+          - path: {{ .Values.dispatchApi.ingress.path }}
+            pathType: Prefix
+            backend:
+              service:
+                name: dispatch-svc
+                port:
+                  number: {{ .Values.dispatchApi.service.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dispatch-egress-netpol
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  podSelector:
+    matchLabels:
+      app: dispatch-api
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.namespaces.data }}
+      ports:
+        - protocol: TCP
+          port: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: shard-headless
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  clusterIP: None
+  selector:
+    app: shard-store
+  ports:
+    - name: http
+      port: {{ .Values.shardStore.service.port }}
+      targetPort: {{ .Values.shardStore.service.targetPort }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: shard-store
+  namespace: {{ .Values.namespaces.data }}
+  labels:
+    app: shard-store
+spec:
+  serviceName: shard-svc
+  replicas: {{ .Values.shardStore.replicaCount }}
+  selector:
+    matchLabels:
+      app: shard-store
+  template:
+    metadata:
+      labels:
+        app: shard-store
+    spec:
+      containers:
+        - name: shard-store
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import json, socket
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/healthz":
+                          self.send_response(200)
+                          self.end_headers()
+                          self.wfile.write(b"ok")
+                          return
+                      if self.path == "/snapshot":
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(json.dumps({
+                              "pod": socket.gethostname(),
+                              "shardEpoch": 42,
+                              "status": "ok"
+                          }).encode("utf-8"))
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, fmt, *args):
+                      return
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.shardStore.probes.readiness.path }}
+              port: {{ .Values.shardStore.probes.readiness.port }}
+            initialDelaySeconds: {{ .Values.shardStore.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.shardStore.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.shardStore.probes.liveness.path }}
+              port: {{ .Values.shardStore.probes.liveness.port }}
+            initialDelaySeconds: {{ .Values.shardStore.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.shardStore.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.shardStore.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.shardStore.securityContext | nindent 12 }}
