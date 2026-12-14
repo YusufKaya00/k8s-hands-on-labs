@@ -63,6 +63,9 @@ spec:
           volumeMounts:
             - name: archive-data
               mountPath: /data
+          volumeMounts:
+            - name: archive-data
+              mountPath: /tmp
           resources:
             {{- toYaml .Values.archiveWorker.resources | nindent 12 }}
           securityContext:
@@ -71,3 +74,7 @@ spec:
         - name: archive-data
           persistentVolumeClaim:
             claimName: archive-pvc
+      volumes:
+        - name: archive-data-tmp
+          emptyDir: {}
+          
