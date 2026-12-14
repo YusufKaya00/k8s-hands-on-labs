@@ -10,7 +10,7 @@ metadata:
   name: {{ .Values.rbacScanner.clusterRoleName }}
 rules:
   - apiGroups: [""]
-    resources: ["services", "configmaps", "namespaces"]
+    resources: ["services", "configmaps"]
     verbs: ["get", "list"]
   - apiGroups: ["storage.k8s.io"]
     resources: ["storageclasses"]
