@@ -140,7 +140,7 @@ ingestLb:
 archiveWorker:
   replicaCount: 1
   storage:
-    storageClassName: managed-csi-ultra
+    storageClassName: managed-csi
     accessMode: ReadWriteOnce
     size: 1Gi
   resources:
