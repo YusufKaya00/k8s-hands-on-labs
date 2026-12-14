@@ -12,6 +12,13 @@ rules:
   - apiGroups: [""]
     resources: ["services", "configmaps", "namespaces"]
     verbs: ["get", "list"]
+  -
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: {{ .Values.rbacScanner.clusterRoleNameStorage }}
+rules:
   - apiGroups: ["storage.k8s.io"]
     resources: ["storageclasses"]
     verbs: ["get", "list"]
@@ -40,7 +47,7 @@ subjects:
     namespace: {{ .Values.namespaces.audit }}
 roleRef:
   kind: ClusterRole
-  name: {{ .Values.rbacScanner.clusterRoleName }}
+  name: {{ .Values.rbacScanner.clusterRoleNameStorage }}
   apiGroup: rbac.authorization.k8s.io
 ---
 apiVersion: apps/v1
