@@ -1,0 +1,176 @@
+namespaces:
+  edge: ko-edge
+  data: ko-data
+  batch: ko-batch
+  audit: ko-audit
+
+global:
+  ingressHost: kestrelops.local
+  ingressClassName: nginx
+  image:
+    repository: python
+    tag: "3.11-alpine"
+    pullPolicy: IfNotPresent
+
+dispatchApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  ingress:
+    path: /dispatch
+  env:
+    SHARD_URL: "http://shard-store-0.shard-headless.ko-data.svc.cluster.local:8080/snapshot"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+shardStore:
+  replicaCount: 1
+  service:
+    port: 8080
+    targetPort: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+reportApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  ingress:
+    path: /reports
+    proxyReadTimeout: "1"
+  configMapName: report-config
+  env:
+    EXPORT_DELAY_SEC: "3"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+ingestLb:
+  replicaCount: 1
+  service:
+    type: LoadBalancer
+    port: 80
+    targetPort: 9090
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+archiveWorker:
+  replicaCount: 1
+  storage:
+    storageClassName: managed-csi-ultra
+    accessMode: ReadWriteOnce
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
+  containerSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    readOnlyRootFilesystem: true
+    allowPrivilegeEscalation: false
+
+rbacScanner:
+  replicaCount: 1
+  serviceAccountName: scanner-sa
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 400m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
