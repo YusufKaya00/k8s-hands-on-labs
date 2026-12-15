@@ -114,7 +114,7 @@ metadata:
 spec:
   ingressClassName: {{ .Values.global.ingressClassName }}
   rules:
-    - host: {{ .Values.global.ingressHost }}
+    - host: {{ .Values.global.webhookHost }}
       http:
         paths:
           - path: {{ .Values.webhookApi.ingress.path }}
