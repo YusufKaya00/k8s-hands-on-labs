@@ -1,3 +1,4 @@
 # Syncalibur per-repository configuration
 MODE="autopilot"
 BURST_COOLDOWN=5
+SYNCALIBUR_REMOTE="origin"
