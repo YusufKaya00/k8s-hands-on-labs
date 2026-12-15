@@ -6,6 +6,7 @@ namespaces:
 
 global:
   ingressHost: oriongate.local
+  webhookHost: hooks.oriongate.local
   ingressClassName: nginx
   image:
     repository: python
