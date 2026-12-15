@@ -1,0 +1,70 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ledger-pvc
+  namespace: {{ .Values.namespaces.jobs }}
+spec:
+  accessModes:
+    - {{ .Values.ledgerSync.storage.accessMode }}
+  storageClassName: {{ .Values.ledgerSync.storage.storageClassName }}
+  resources:
+    requests:
+      storage: {{ .Values.ledgerSync.storage.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ledger-sync
+  namespace: {{ .Values.namespaces.jobs }}
+  labels:
+    app: ledger-sync
+    tier: jobs
+spec:
+  replicas: {{ .Values.ledgerSync.replicaCount }}
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: ledger-sync
+  template:
+    metadata:
+      labels:
+        app: ledger-sync
+        tier: jobs
+    spec:
+      securityContext:
+        {{- toYaml .Values.ledgerSync.podSecurityContext | nindent 8 }}
+      containers:
+        - name: ledger-sync
+          image: "{{ .Values.global.image.repository }}:{{ .Values.global.image.tag }}"
+          imagePullPolicy: {{ .Values.global.image.pullPolicy }}
+          command: ["python3", "-u", "-c"]
+          args:
+            - |
+              import time
+
+              checkpoint = "/var/lib/ledger/checkpoint.dat"
+              with open(checkpoint, "a", encoding="utf-8") as fh:
+                  fh.write(f"sync-start {int(time.time())}\n")
+
+              index_buffer = bytearray(b"L") * (48 * 1024 * 1024)
+              checksum = index_buffer[0] + index_buffer[-1]
+
+              while True:
+                  with open(checkpoint, "a", encoding="utf-8") as fh:
+                      fh.write(f"compacted {checksum} {int(time.time())}\n")
+                  print("LEDGER_SYNC_OK", flush=True)
+                  time.sleep(10)
+          volumeMounts:
+            - name: ledger-data
+              mountPath: /var/lib/ledger
+          resources:
+            {{- toYaml .Values.ledgerSync.resources | nindent 12 }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: ledger-data
+          persistentVolumeClaim:
+            claimName: ledger-pvc
