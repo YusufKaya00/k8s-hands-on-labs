@@ -1,0 +1,187 @@
+namespaces:
+  edge: og-edge
+  core: og-core
+  jobs: og-jobs
+  ops: og-ops
+
+global:
+  ingressHost: oriongate.local
+  webhookHost: hooks.oriongate.local
+  ingressClassName: nginx
+  image:
+    repository: python
+    tag: "3.11-alpine"
+    pullPolicy: IfNotPresent
+
+checkoutApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  ingress:
+    path: /checkout
+  env:
+    PRICING_URL: "http://pricing-alias:8080/quote"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+      timeoutSeconds: 3
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 3
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+pricingApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 8080
+    targetPort: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+      timeoutSeconds: 3
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 10
+      periodSeconds: 10
+      timeoutSeconds: 3
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+webhookApi:
+  replicaCount: 1
+  service:
+    type: ClusterIP
+    port: 80
+    targetPort: 8080
+  ingress:
+    path: /webhook
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 3
+      timeoutSeconds: 3
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 2
+      periodSeconds: 2
+      failureThreshold: 3
+      timeoutSeconds: 2
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+streamLb:
+  replicaCount: 1
+  service:
+    type: LoadBalancer
+    port: 80
+    targetPort: 8080
+  env:
+    BIND_HOST: "127.0.0.1"
+    BIND_PORT: "8080"
+    STREAM_REGION: "denmarkeast"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  probes:
+    readiness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 3
+      periodSeconds: 5
+      timeoutSeconds: 3
+    liveness:
+      path: /healthz
+      port: 8080
+      initialDelaySeconds: 15
+      periodSeconds: 10
+      timeoutSeconds: 3
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
+
+ledgerSync:
+  replicaCount: 1
+  storage:
+    storageClassName: managed-csi
+    accessMode: ReadWriteOnce
+    size: 1Gi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 24Mi
+    limits:
+      cpu: 150m
+      memory: 32Mi
+  podSecurityContext:
+    runAsNonRoot: true
+
+complianceWatcher:
+  replicaCount: 1
+  serviceAccountName: watcher-sa
+  initResources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 64Mi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    allowPrivilegeEscalation: false
