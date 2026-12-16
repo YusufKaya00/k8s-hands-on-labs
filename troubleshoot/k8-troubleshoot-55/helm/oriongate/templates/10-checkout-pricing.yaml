@@ -239,7 +239,7 @@ spec:
               kubernetes.io/metadata.name: {{ .Values.namespaces.edge }}
           podSelector:
             matchLabels:
-              app: checkout-gateway
+              app: checkout-api
       ports:
         - protocol: TCP
           port: 8080
