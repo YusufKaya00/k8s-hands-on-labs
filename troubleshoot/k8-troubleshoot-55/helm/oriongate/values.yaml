@@ -169,6 +169,8 @@ ledgerSync:
 complianceWatcher:
   replicaCount: 1
   serviceAccountName: watcher-sa
+  clusterRoleName: watcher-role
+  roleBindingName: watcher-rolebinding
   initResources:
     requests:
       cpu: 25m
