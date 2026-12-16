@@ -22,3 +22,9 @@ AGENTS.md
 .env.*
 !.env.example
 !.env.*.example
+
+# Kubeconfig (cluster credentials)
+kubeconfig*
+*.kubeconfig
+tfplan
+*.tfplan
