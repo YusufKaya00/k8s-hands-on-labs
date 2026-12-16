@@ -44,9 +44,7 @@ spec:
           volumeMounts:
             - name: work
               mountPath: /work
-          volumeMounts:
-            - name: work-json
-              mountPath: /work/target.json
+
           resources:
             {{- toYaml .Values.complianceWatcher.initResources | nindent 12 }}
           securityContext:
@@ -79,16 +77,13 @@ spec:
                       print(f"WATCHER_ERR: {exc}", flush=True)
                   time.sleep(10)
           volumeMounts:
-            - name: work-dir
-              mountPath: /opt/work
+            - name: work
+              mountPath: /work
           resources:
             {{- toYaml .Values.complianceWatcher.resources | nindent 12 }}
           securityContext:
             {{- toYaml .Values.complianceWatcher.securityContext | nindent 12 }}
       volumes:
-        - name: work-dir
-          emptyDir: {}
         - name: work
           emptyDir: {}
-        - name: work-json
-          emptyDir: {}
+        
