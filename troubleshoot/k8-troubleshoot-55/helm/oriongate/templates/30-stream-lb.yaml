@@ -96,7 +96,7 @@ metadata:
 spec:
   type: {{ .Values.streamLb.service.type }}
   loadBalancerSourceRanges:
-    - "10.0.90.0/24"
+     - "178.251.43.122/32"
   selector:
     app: stream-lb
   ports:
