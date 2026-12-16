@@ -61,9 +61,7 @@ spec:
           resources:
             {{- toYaml .Values.ledgerSync.resources | nindent 12 }}
           securityContext:
-            runAsNonRoot: true
-            runAsUser: 0
-            allowPrivilegeEscalation: false
+            {{- toYaml .Values.ledgerSync.securityContext | nindent 12 }}
       volumes:
         - name: ledger-data
           persistentVolumeClaim:
