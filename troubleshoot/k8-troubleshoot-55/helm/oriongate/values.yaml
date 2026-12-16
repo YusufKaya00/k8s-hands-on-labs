@@ -171,6 +171,7 @@ complianceWatcher:
   serviceAccountName: watcher-sa
   clusterRoleName: watcher-role
   roleBindingName: watcher-rolebinding
+  rolename: compliance-watcher-role
   initResources:
     requests:
       cpu: 25m
