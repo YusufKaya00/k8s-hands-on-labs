@@ -43,7 +43,7 @@ spec:
               print("Prepared compliance targets at /work/targets.json", flush=True)
           volumeMounts:
             - name: work
-              mountPath: /work
+              mountPath: /work/targets.json
           resources:
             {{- toYaml .Values.complianceWatcher.initResources | nindent 12 }}
           securityContext:
