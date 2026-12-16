@@ -98,16 +98,16 @@ webhookApi:
     readiness:
       path: /healthz
       port: 8080
-      initialDelaySeconds: 3
-      periodSeconds: 3
-      timeoutSeconds: 3
+      initialDelaySeconds: 5
+      periodSeconds: 10
+      timeoutSeconds: 10
     liveness:
       path: /healthz
       port: 8080
-      initialDelaySeconds: 2
-      periodSeconds: 2
-      failureThreshold: 3
-      timeoutSeconds: 2
+      initialDelaySeconds: 10
+      periodSeconds: 5
+      failureThreshold: 5
+      timeoutSeconds: 5
   securityContext:
     runAsNonRoot: true
     runAsUser: 1000
