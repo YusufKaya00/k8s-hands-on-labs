@@ -157,10 +157,10 @@ ledgerSync:
   resources:
     requests:
       cpu: 50m
-      memory: 24Mi
+      memory: 128Mi
     limits:
       cpu: 150m
-      memory: 32Mi
+      memory: 250Mi
   podSecurityContext:
     runAsNonRoot: true
     runAsUser: 1000
