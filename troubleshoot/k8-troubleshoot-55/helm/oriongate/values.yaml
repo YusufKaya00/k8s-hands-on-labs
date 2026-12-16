@@ -162,7 +162,9 @@ ledgerSync:
       cpu: 150m
       memory: 32Mi
   podSecurityContext:
-    runAsNonRoot: false
+    runAsNonRoot: true
+    runAsUser: 1000
+    fsGroup: 1000
 
 complianceWatcher:
   replicaCount: 1
