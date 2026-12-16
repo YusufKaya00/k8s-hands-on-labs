@@ -127,7 +127,7 @@ metadata:
   namespace: {{ .Values.namespaces.edge }}
 spec:
   type: ExternalName
-  externalName: pricing-svc.{{ .Values.namespaces.jobs }}.svc.cluster.local
+  externalName: pricing-svc.{{ .Values.namespaces.core }}.svc.cluster.local
 ---
 apiVersion: apps/v1
 kind: Deployment
