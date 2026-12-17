@@ -20,7 +20,6 @@ apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
   name: {{ .Values.policyInspector.clusterRoleName }}
-  namespace: {{ .Values.namespaces.ops }}
 rules:
   - apiGroups: [""]
     resources: ["nodes"]
@@ -58,6 +57,7 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: {{ .Values.policyInspector.serviceAccountName }}
+    namespace: {{ .Values.namespaces.ops }}
 roleRef:
   kind: ClusterRole
   name: {{ .Values.policyInspector.clusterRoleName }}
