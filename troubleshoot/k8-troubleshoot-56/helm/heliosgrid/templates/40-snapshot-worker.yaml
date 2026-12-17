@@ -1,0 +1,140 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.snapshotStore.headlessService.name }}
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  clusterIP: None
+  selector:
+    app: snapshot-store
+  ports:
+    - name: store
+      port: {{ .Values.snapshotStore.headlessService.port }}
+      targetPort: 9000
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: snapshot-store
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  serviceName: snapshot-svc
+  replicas: {{ .Values.snapshotStore.replicaCount }}
+  selector:
+    matchLabels:
+      app: snapshot-store
+  template:
+    metadata:
+      labels:
+        app: snapshot-store
+    spec:
+      containers:
+        - name: snapshot-store
+          image: {{ .Values.image.python }}
+          ports:
+            - name: store
+              containerPort: 9000
+          command:
+            - python
+            - -c
+            - |
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"STORE_READY")
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", 9000), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 9000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.snapshotStore.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.snapshotWorker.pvc.name }}
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  storageClassName: {{ .Values.snapshotWorker.pvc.storageClassName }}
+  accessModes:
+    - {{ .Values.snapshotWorker.pvc.accessMode }}
+  resources:
+    requests:
+      storage: {{ .Values.snapshotWorker.pvc.size }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: snapshot-worker
+  namespace: {{ .Values.namespaces.data }}
+  labels:
+    app: snapshot-worker
+spec:
+  replicas: {{ .Values.snapshotWorker.replicaCount }}
+  selector:
+    matchLabels:
+      app: snapshot-worker
+  template:
+    metadata:
+      labels:
+        app: snapshot-worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+      containers:
+        - name: snapshot-worker
+          image: {{ .Values.image.python }}
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          env:
+            - name: STORE_HOST
+              value: {{ .Values.snapshotWorker.env.STORE_HOST | quote }}
+            - name: STORE_PORT
+              value: {{ .Values.snapshotWorker.env.STORE_PORT | quote }}
+          command:
+            - python
+            - -u
+            - -c
+            - |
+              import os, time, urllib.request
+
+              host = os.environ["STORE_HOST"]
+              port = os.environ["STORE_PORT"]
+              while True:
+                  with open("/tmp/snap.lock", "w") as lock_file:
+                      lock_file.write("locked\n")
+                  with open("/var/lib/snapshots/state.txt", "w") as state_file:
+                      state_file.write("synced\n")
+                  try:
+                      with urllib.request.urlopen(f"http://{host}:{port}/", timeout=3) as resp:
+                          body = resp.read().decode().strip()
+                      if body == "STORE_READY":
+                          print("SNAPSHOT_WORKER_OK")
+                      else:
+                          print(f"STORE_UNEXPECTED: {body}")
+                  except Exception as exc:
+                      print(f"STORE_ERROR: {exc}")
+                  time.sleep(5)
+          volumeMounts:
+            - name: snapshot-data
+              mountPath: /var/lib/snapshots
+          resources:
+            {{- toYaml .Values.snapshotWorker.resources | nindent 12 }}
+      volumes:
+        - name: snapshot-data
+          persistentVolumeClaim:
+            claimName: {{ .Values.snapshotWorker.pvc.name }}
