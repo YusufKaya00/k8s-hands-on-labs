@@ -1,0 +1,74 @@
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: ops-quota
+  namespace: {{ .Values.namespaces.ops }}
+spec:
+  hard:
+    requests.cpu: {{ .Values.policyInspector.quota.requestsCpu }}
+    limits.cpu: {{ .Values.policyInspector.quota.limitsCpu }}
+    requests.memory: {{ .Values.policyInspector.quota.requestsMemory }}
+    limits.memory: {{ .Values.policyInspector.quota.limitsMemory }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.policyInspector.serviceAccountName }}
+  namespace: {{ .Values.namespaces.ops }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: policy-inspector
+  namespace: {{ .Values.namespaces.ops }}
+  labels:
+    app: policy-inspector
+spec:
+  replicas: {{ .Values.policyInspector.replicaCount }}
+  selector:
+    matchLabels:
+      app: policy-inspector
+  template:
+    metadata:
+      labels:
+        app: policy-inspector
+    spec:
+      serviceAccountName: {{ .Values.policyInspector.serviceAccountName }}
+      containers:
+        - name: policy-inspector
+          image: {{ .Values.image.python }}
+          env:
+            - name: TARGET_NAMESPACE
+              value: {{ .Values.namespaces.core }}
+          command:
+            - python
+            - -u
+            - -c
+            - |
+              import os, ssl, time, urllib.request
+
+              ns = os.environ["TARGET_NAMESPACE"]
+              api = f"https://{os.environ['KUBERNETES_SERVICE_HOST']}:{os.environ['KUBERNETES_SERVICE_PORT']}"
+              token = open("/var/run/secrets/kubernetes.io/serviceaccount/token").read().strip()
+              ctx = ssl.create_default_context(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+              endpoints = [
+                  f"{api}/api/v1/namespaces/{ns}/services",
+                  f"{api}/apis/discovery.k8s.io/v1/namespaces/{ns}/endpointslices",
+                  f"{api}/api/v1/nodes",
+              ]
+              while True:
+                  ok = True
+                  for url in endpoints:
+                      req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+                      try:
+                          with urllib.request.urlopen(req, context=ctx, timeout=3) as resp:
+                              if resp.status != 200:
+                                  ok = False
+                      except Exception as exc:
+                          print(f"RBAC_ERR {url}: {exc}")
+                          ok = False
+                  if ok:
+                      print("INSPECTOR_OK")
+                  time.sleep(5)
+          resources:
+            {{- toYaml .Values.policyInspector.resources | nindent 12 }}
