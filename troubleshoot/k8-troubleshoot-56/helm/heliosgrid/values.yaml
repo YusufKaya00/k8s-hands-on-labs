@@ -110,6 +110,8 @@ snapshotWorker:
 policyInspector:
   replicaCount: 1
   serviceAccountName: inspector-sa
+  roleName: policy-inspector-role
+  roleBindingName: policy-inspector-rolebinding
   quota:
     requestsCpu: 200m
     limitsCpu: 400m
