@@ -1,0 +1,189 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quote-engine
+  namespace: {{ .Values.namespaces.core }}
+  labels:
+    app: quote-engine
+spec:
+  replicas: {{ .Values.quoteEngine.replicaCount }}
+  selector:
+    matchLabels:
+      app: quote-engine
+  template:
+    metadata:
+      labels:
+        app: quote-engine
+    spec:
+      containers:
+        - name: quote-engine
+          image: {{ .Values.image.python }}
+          ports:
+            - name: api-port
+              containerPort: 8080
+          command:
+            - python
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/quote":
+                          body = json.dumps({"engine": "quote-engine", "unitPriceCents": 8250, "currency": "EUR"}).encode()
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(body)
+                          return
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.quoteEngine.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.quoteEngine.service.name }}
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  selector:
+    app: quote-engine
+  ports:
+    - name: http
+      port: {{ .Values.quoteEngine.service.port }}
+      targetPort: http-quote
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: gateway-api
+spec:
+  replicas: {{ .Values.gatewayApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: gateway-api
+  template:
+    metadata:
+      labels:
+        app: gateway-api
+    spec:
+      containers:
+        - name: gateway-api
+          image: {{ .Values.image.python }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: QUOTE_UPSTREAM
+              value: {{ .Values.gatewayApi.env.QUOTE_UPSTREAM | quote }}
+          command:
+            - python
+            - -c
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              UPSTREAM = os.environ["QUOTE_UPSTREAM"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path.startswith("/api/quote"):
+                          try:
+                              with urllib.request.urlopen(UPSTREAM, timeout=3) as resp:
+                                  data = json.loads(resp.read().decode())
+                              payload = json.dumps({"service": "gateway-api", "quote": data}).encode()
+                              self.send_response(200)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(payload)
+                          except Exception as exc:
+                              self.send_response(502)
+                              self.end_headers()
+                              self.wfile.write(str(exc).encode())
+                          return
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.gatewayApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.gatewayApi.service.name }}
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: gateway-api
+  ports:
+    - name: http
+      port: {{ .Values.gatewayApi.service.port }}
+      targetPort: {{ .Values.gatewayApi.service.targetPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gateway-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: nginx-external
+  rules:
+    - host: {{ .Values.gatewayApi.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.gatewayApi.ingress.path }}
+            pathType: {{ .Values.gatewayApi.ingress.pathType }}
+            backend:
+              service:
+                name: {{ .Values.gatewayApi.service.name }}
+                port:
+                  number: {{ .Values.gatewayApi.service.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway-egress-netpol
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  podSelector:
+    matchLabels:
+      app: gateway-api
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.namespaces.core }}
+          podSelector:
+            matchLabels:
+              app: quote-engine
+      ports:
+        - protocol: TCP
+          port: 8080

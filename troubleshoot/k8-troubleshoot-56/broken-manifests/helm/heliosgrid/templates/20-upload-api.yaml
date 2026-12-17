@@ -1,0 +1,115 @@
+apiVersion: v1
+kind: Secret
+metadata:
+  name: upload-secret
+  namespace: {{ .Values.namespaces.edge }}
+type: Opaque
+stringData:
+  token: "hg-signing-prod-2026"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: upload-api
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: upload-api
+spec:
+  replicas: {{ .Values.uploadApi.replicaCount }}
+  selector:
+    matchLabels:
+      app: upload-api
+  template:
+    metadata:
+      labels:
+        app: upload-api
+    spec:
+      containers:
+        - name: upload-api
+          image: {{ .Values.image.python }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SIGNING_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: upload-secret
+                  key: signing-token
+          command:
+            - python
+            - -c
+            - |
+              import json, os
+              from http.server import BaseHTTPRequestHandler, HTTPServer
+
+              TOKEN = os.environ["SIGNING_TOKEN"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def do_POST(self):
+                      if self.path.startswith("/api/upload"):
+                          length = int(self.headers.get("Content-Length", "0"))
+                          _ = self.rfile.read(length)
+                          body = json.dumps({
+                              "service": "upload-api",
+                              "accepted": True,
+                              "bytes": length,
+                              "signed": bool(TOKEN),
+                          }).encode()
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(body)
+                          return
+                      self.send_response(404)
+                      self.end_headers()
+                  def log_message(self, *args):
+                      pass
+
+              HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.uploadApi.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.uploadApi.service.name }}
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: upload-api
+  ports:
+    - name: http
+      port: {{ .Values.uploadApi.service.port }}
+      targetPort: {{ .Values.uploadApi.service.targetPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: upload-ingress
+  namespace: {{ .Values.namespaces.edge }}
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-body-size: {{ .Values.uploadApi.ingress.proxyBodySize | quote }}
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: {{ .Values.uploadApi.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.uploadApi.ingress.path }}
+            pathType: {{ .Values.uploadApi.ingress.pathType }}
+            backend:
+              service:
+                name: {{ .Values.uploadApi.service.name }}
+                port:
+                  number: {{ .Values.uploadApi.service.port }}
