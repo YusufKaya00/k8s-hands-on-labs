@@ -64,7 +64,7 @@ spec:
   ports:
     - name: http
       port: {{ .Values.quoteEngine.service.port }}
-      targetPort: http-quote
+      targetPort: api-port
 ---
 apiVersion: apps/v1
 kind: Deployment
