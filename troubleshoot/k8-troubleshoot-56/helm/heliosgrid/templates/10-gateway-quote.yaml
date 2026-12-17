@@ -152,7 +152,7 @@ metadata:
   name: gateway-ingress
   namespace: {{ .Values.namespaces.edge }}
 spec:
-  ingressClassName: nginx-external
+  ingressClassName: nginx
   rules:
     - host: {{ .Values.gatewayApi.ingress.host }}
       http:
