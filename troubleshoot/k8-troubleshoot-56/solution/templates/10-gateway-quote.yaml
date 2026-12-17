@@ -64,7 +64,7 @@ spec:
   ports:
     - name: http
       port: {{ .Values.quoteEngine.service.port }}
-      targetPort: http-quote
+      targetPort: api-port
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -152,7 +152,7 @@ metadata:
   name: gateway-ingress
   namespace: {{ .Values.namespaces.edge }}
 spec:
-  ingressClassName: nginx-external
+  ingressClassName: nginx
   rules:
     - host: {{ .Values.gatewayApi.ingress.host }}
       http:
@@ -187,3 +187,12 @@ spec:
       ports:
         - protocol: TCP
           port: 8080
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
