@@ -1,0 +1,6 @@
+apiVersion: v2
+name: heliosgrid
+description: HeliosGrid v1.0 multi-namespace AKS platform chart
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
