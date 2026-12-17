@@ -1,0 +1,124 @@
+namespaces:
+  edge: hg-edge
+  core: hg-core
+  data: hg-data
+  ops: hg-ops
+
+image:
+  python: python:3.11-alpine
+
+gatewayApi:
+  replicaCount: 1
+  service:
+    name: gateway-svc
+    port: 80
+    targetPort: 8080
+  ingress:
+    host: heliosgrid.local
+    path: /api/quote
+    pathType: Prefix
+  env:
+    QUOTE_UPSTREAM: "http://quote-svc.hg-core.svc.cluster.local:8080/quote"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+quoteEngine:
+  replicaCount: 1
+  service:
+    name: quote-svc
+    port: 8080
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+uploadApi:
+  replicaCount: 1
+  service:
+    name: upload-svc
+    port: 80
+    targetPort: 8080
+  ingress:
+    host: heliosgrid.local
+    path: /api/upload
+    pathType: Prefix
+    proxyBodySize: "5m"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+telemetryLb:
+  replicaCount: 1
+  service:
+    name: telemetry-lb-svc
+    type: LoadBalancer
+    port: 80
+    targetPort: 8080
+    externalTrafficPolicy: Local
+    selectorApp: telemetry-lb
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+snapshotStore:
+  replicaCount: 1
+  headlessService:
+    name: snapshot-headless
+    port: 9000
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
+
+snapshotWorker:
+  replicaCount: 1
+  pvc:
+    name: snapshot-pvc
+    storageClassName: managed-csi
+    accessMode: ReadWriteOnce
+    size: 1Gi
+  env:
+    STORE_HOST: "snapshot-store-0.snapshot-headless.hg-data.svc.cluster.local"
+    STORE_PORT: "9000"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+policyInspector:
+  replicaCount: 1
+  serviceAccountName: inspector-sa
+  quota:
+    requestsCpu: 200m
+    limitsCpu: 400m
+    requestsMemory: 128Mi
+    limitsMemory: 256Mi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 150m
+      memory: 128Mi
