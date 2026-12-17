@@ -50,7 +50,7 @@ spec:
               HTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
           readinessProbe:
             httpGet:
-              path: /health-check
+              path: /readyz
               port: 8080
             initialDelaySeconds: 2
             periodSeconds: 5
