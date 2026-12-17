@@ -112,6 +112,8 @@ policyInspector:
   serviceAccountName: inspector-sa
   roleName: policy-inspector-role
   roleBindingName: policy-inspector-rolebinding
+  clusterRoleBindingName: policy-inspector-clusterrolebinding
+  clusterRoleName: policy-inspector-clusterrole
   quota:
     requestsCpu: 200m
     limitsCpu: 400m
