@@ -50,7 +50,7 @@ uploadApi:
     host: heliosgrid.local
     path: /api/upload
     pathType: Prefix
-    proxyBodySize: "512k"
+    proxyBodySize: "10m"
   resources:
     requests:
       cpu: 50m
