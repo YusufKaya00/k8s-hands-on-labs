@@ -58,7 +58,6 @@ metadata:
 subjects:
   - kind: ServiceAccount
     name: {{ .Values.policyInspector.serviceAccountName }}
-    namespace: {{ .Values.namespaces.ops }}
 roleRef:
   kind: ClusterRole
   name: {{ .Values.policyInspector.roleName }}
