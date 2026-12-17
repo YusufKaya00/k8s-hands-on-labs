@@ -94,7 +94,7 @@ snapshotWorker:
   pvc:
     name: snapshot-pvc
     storageClassName: managed-csi
-    accessMode: ReadWriteMany
+    accessMode: ReadWriteOnce
     size: 1Gi
   env:
     STORE_HOST: "snapshot-store-0.snapshot-headless.hg-data.svc.cluster.local"
