@@ -67,7 +67,7 @@ telemetryLb:
     port: 80
     targetPort: 8080
     externalTrafficPolicy: Local
-    selectorApp: telemetry-gateway
+    selectorApp: telemetry-lb
   resources:
     requests:
       cpu: 50m
