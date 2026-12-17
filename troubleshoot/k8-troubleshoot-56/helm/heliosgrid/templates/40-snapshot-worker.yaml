@@ -132,9 +132,14 @@ spec:
           volumeMounts:
             - name: snapshot-data
               mountPath: /var/lib/snapshots
+
+            - name: tmp
+              mountPath: /tmp
           resources:
             {{- toYaml .Values.snapshotWorker.resources | nindent 12 }}
       volumes:
         - name: snapshot-data
           persistentVolumeClaim:
             claimName: {{ .Values.snapshotWorker.pvc.name }}
+        - name: tmp
+          emptyDir: {}
