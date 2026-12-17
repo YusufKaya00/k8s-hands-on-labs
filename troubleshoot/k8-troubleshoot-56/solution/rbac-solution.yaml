@@ -1,0 +1,56 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: hg-core-service-reader
+  namespace: hg-core
+  labels:
+    app.kubernetes.io/part-of: heliosgrid-rbac
+rules:
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list"]
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: hg-core-service-reader-binding
+  namespace: hg-core
+  labels:
+    app.kubernetes.io/part-of: heliosgrid-rbac
+subjects:
+  - kind: ServiceAccount
+    name: inspector-sa
+    namespace: hg-ops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: hg-core-service-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: hg-node-reader
+  labels:
+    app.kubernetes.io/part-of: heliosgrid-rbac
+rules:
+  - apiGroups: [""]
+    resources: ["nodes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: hg-node-reader-binding
+  labels:
+    app.kubernetes.io/part-of: heliosgrid-rbac
+subjects:
+  - kind: ServiceAccount
+    name: inspector-sa
+    namespace: hg-ops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: hg-node-reader
