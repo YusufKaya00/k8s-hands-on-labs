@@ -1,0 +1,136 @@
+namespaces:
+  edge: vm-edge
+  core: vm-core
+  data: vm-data
+  ops: vm-ops
+
+image:
+  python: python:3.11-alpine
+
+edgeRouter:
+  replicaCount: 1
+  service:
+    name: edge-svc
+    port: 80
+    targetPort: 8080
+  ingress:
+    host: valkyrmesh.local
+    path: /api/compute
+    pathType: Prefix
+  env:
+    COMPUTE_UPSTREAM: "http://compute-svc.vm-core.svc.cluster.local:8080/compute"
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+computeEngine:
+  replicaCount: 1
+  service:
+    name: compute-svc
+    port: 8080
+    targetPort: 8080
+    internalTrafficPolicy: Cluster
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+tokenGateway:
+  replicaCount: 1
+  service:
+    name: token-svc
+    port: 80
+    targetPort: 8080
+  ingress:
+    host: valkyrmesh.local
+    path: /api/token
+    pathType: Prefix
+    whitelistSourceRange: ""
+  sidecar:
+    port: 9091
+    resources:
+      requests:
+        cpu: 30m
+        memory: 48Mi
+      limits:
+        cpu: 150m
+        memory: 96Mi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+gatewayApi:
+  gatewayClassName: eg
+  gatewayName: valkyr-gw
+  listenerName: http-gw
+  hostname: gw.valkyrmesh.local
+  billingService:
+    name: billing-svc
+    replicaCount: 1
+    port: 8080
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 128Mi
+
+legacyFeed:
+  replicaCount: 1
+  serviceName: legacy-feed-svc
+  port: 8080
+  endpointIp: "10.224.0.250"
+  resources:
+    requests:
+      cpu: 40m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 96Mi
+
+quorumCluster:
+  replicaCount: 2
+  headlessService:
+    name: quorum-headless
+    port: 9000
+    publishNotReadyAddresses: true
+  resources:
+    requests:
+      cpu: 40m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 96Mi
+
+feedSync:
+  replicaCount: 1
+  resources:
+    requests:
+      cpu: 40m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 96Mi
+
+meshAuditor:
+  replicaCount: 1
+  serviceAccountName: auditor-sa
+  resources:
+    requests:
+      cpu: 40m
+      memory: 48Mi
+    limits:
+      cpu: 150m
+      memory: 96Mi
