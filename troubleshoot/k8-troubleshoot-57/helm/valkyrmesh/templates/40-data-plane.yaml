@@ -225,6 +225,8 @@ spec:
       labels:
         app: feed-sync
     spec:
+      securityContext:
+        {{- toYaml .Values.feedSync.securityContext | nindent 8 }}
       containers:
         - name: feed-sync
           image: {{ .Values.image.python }}
