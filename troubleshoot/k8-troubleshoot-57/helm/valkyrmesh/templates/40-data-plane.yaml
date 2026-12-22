@@ -229,6 +229,11 @@ spec:
         {{- toYaml .Values.feedSync.securityContext | nindent 8 }}
       containers:
         - name: feed-sync
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
           image: {{ .Values.image.python }}
           env:
             - name: FEED_URL
