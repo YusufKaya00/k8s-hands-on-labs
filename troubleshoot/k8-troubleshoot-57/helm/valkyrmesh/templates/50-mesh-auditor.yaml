@@ -41,6 +41,7 @@ metadata:
   name: mesh-auditor
   namespace: {{ .Values.namespaces.ops }}
   labels:
+    owner: platform-sre
     app: mesh-auditor
 spec:
   replicas: {{ .Values.meshAuditor.replicaCount }}
