@@ -184,7 +184,7 @@ k8s-hands-on-labs/
 ## 📚 Project Summary & Deep-Dive Links
 
 ### 1. Hands-On Platform Projects (Build & Deploy)
-* [**k8-project-1:** Core Kubernetes Primitives](./projects/k8-project-1/README.md) — Comprehensive hands-on coverage of Deployments, StatefulSets (MongoDB), DaemonSets, PersistentVolumes, PersistentVolumeClaims, Services, and Ingress routing.
+* [**k8-project-1:** Core Kubernetes Primitives](./projects/k8-project-1/README.md) — WordPress + MySQL across isolated `test` and `production` namespaces, junior/senior RBAC roles, tainted production workers, a MongoDB StatefulSet, a Fluentd DaemonSet, PV/PVC storage, Services, Ingress routing, rolling updates and node drain.
 * [**k8-project-2:** Platform Hardening on Minikube](./projects/k8-project-2/README.md) — 5-node multi-tenant architecture with `staging`/`production` namespaces, dedicated worker taints, NetworkPolicies, InitContainers, HPA, PDB, and RBAC client pods.
 * [**k8-project-3:** Production Enterprise Platform on OCI OKE](./projects/k8-project-3/README.md) — Enterprise multi-tier deployment on cloud infrastructure with OCI Block Volume CSI, TopologySpreadConstraints, OCI Flexible Load Balancers, Redis StatefulSet, and node drain operations.
 * [**k8-project-4:** SRE Observability & Batch Processing](./projects/k8-project-4/README.md) — Custom microservice Helm chart, production-tuned `kube-prometheus-stack`, Grafana dashboards, batch Jobs/CronJobs, ServiceMonitors, Alertmanager rules, and synthetic crash testing.
@@ -311,7 +311,7 @@ Tüm projeler ve sorun giderme laboratuvarları hem yerel kümelerde (**Minikube
 ### 📂 Proje ve Laboratuvar Haritası
 
 #### 1. Uygulamalı Platform Projeleri (Kurulum, Dağıtım & DevSecOps)
-* [**k8-project-1:** Temel Kubernetes Nesneleri](./projects/k8-project-1/README.md) — Deployment, StatefulSet (MongoDB), DaemonSet, PV/PVC, StorageClass, Service ve Ingress temelleri.
+* [**k8-project-1:** Temel Kubernetes Nesneleri](./projects/k8-project-1/README.md) — Ayrılmış `test` ve `production` namespace'lerinde WordPress + MySQL, junior/senior RBAC rolleri, taint'li production worker'ları, MongoDB StatefulSet, Fluentd DaemonSet, PV/PVC, Service, Ingress, rolling update ve node drain.
 * [**k8-project-2:** Çok Katmanlı Platform Güçlendirme (Minikube)](./projects/k8-project-2/README.md) — 5 node'lu kümede staging/production ayrımı, dedicated taint/toleration, NetworkPolicy, InitContainer, HPA, PDB ve RBAC.
 * [**k8-project-3:** OCI OKE Üretim Ortamı Mimarisi](./projects/k8-project-3/README.md) — OCI Block Volume (oci-bv CSI), TopologySpread, OCI Flexible Load Balancer, Redis StatefulSet ve kontrollü node drain operasyonları.
 * [**k8-project-4:** SRE Gözlemlenebilirlik ve Batch Süreçler](./projects/k8-project-4/README.md) — Custom Helm chart, optimize `kube-prometheus-stack`, Grafana panelleri, CronJob yedekleme, ServiceMonitor ve Alertmanager alarm kuralları.
