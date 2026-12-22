@@ -54,7 +54,7 @@ tokenGateway:
     pathType: Prefix
     whitelistSourceRange: "198.51.100.0/24"
   sidecar:
-    port: 9090
+    port: 8080
     resources:
       requests:
         cpu: 30m
