@@ -1,0 +1,265 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-feed
+  namespace: {{ .Values.namespaces.data }}
+  labels:
+    app: legacy-feed
+spec:
+  replicas: {{ .Values.legacyFeed.replicaCount }}
+  selector:
+    matchLabels:
+      app: legacy-feed
+  template:
+    metadata:
+      labels:
+        app: legacy-feed
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: legacy-feed
+          image: {{ .Values.image.python }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: {{ .Values.legacyFeed.port }}
+          command:
+            - python
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/feed":
+                          body = json.dumps({"source": "legacy-feed", "records": 42}).encode()
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(body)
+                          return
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, *args):
+                      pass
+
+              ThreadingHTTPServer(("0.0.0.0", {{ .Values.legacyFeed.port }}), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: {{ .Values.legacyFeed.port }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.legacyFeed.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.legacyFeed.serviceName }}
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  ports:
+    - name: http
+      port: {{ .Values.legacyFeed.port }}
+      targetPort: {{ .Values.legacyFeed.port }}
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: legacy-feed-slice
+  namespace: {{ .Values.namespaces.data }}
+  labels:
+    kubernetes.io/service-name: legacy-feed
+addressType: IPv4
+ports:
+  - name: http
+    protocol: TCP
+    port: {{ .Values.legacyFeed.port }}
+endpoints:
+  - addresses:
+      - {{ .Values.legacyFeed.endpointIp | quote }}
+    conditions:
+      ready: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.quorumCluster.headlessService.name }}
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: {{ .Values.quorumCluster.headlessService.publishNotReadyAddresses }}
+  selector:
+    app: quorum-node
+  ports:
+    - name: peer
+      port: {{ .Values.quorumCluster.headlessService.port }}
+      targetPort: {{ .Values.quorumCluster.headlessService.port }}
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: quorum-node
+  namespace: {{ .Values.namespaces.data }}
+spec:
+  serviceName: {{ .Values.quorumCluster.headlessService.name }}
+  podManagementPolicy: Parallel
+  replicas: {{ .Values.quorumCluster.replicaCount }}
+  selector:
+    matchLabels:
+      app: quorum-node
+  template:
+    metadata:
+      labels:
+        app: quorum-node
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: quorum-node
+          image: {{ .Values.image.python }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: peer
+              containerPort: {{ .Values.quorumCluster.headlessService.port }}
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: HEADLESS_DOMAIN
+              value: "{{ .Values.quorumCluster.headlessService.name }}.{{ .Values.namespaces.data }}.svc.cluster.local"
+            - name: PEER_PORT
+              value: {{ .Values.quorumCluster.headlessService.port | quote }}
+          command:
+            - python
+            - -u
+            - -c
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              POD = os.environ["POD_NAME"]
+              DOMAIN = os.environ["HEADLESS_DOMAIN"]
+              PORT = int(os.environ["PEER_PORT"])
+              PEER = "quorum-node-1" if POD == "quorum-node-0" else "quorum-node-0"
+              PEER_URL = f"http://{PEER}.{DOMAIN}:{PORT}/peer"
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/peer":
+                          body = json.dumps({"node": POD}).encode()
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(body)
+                          return
+                      if self.path in ("/readyz", "/status"):
+                          try:
+                              with urllib.request.urlopen(PEER_URL, timeout=2) as resp:
+                                  if resp.status == 200:
+                                      body = json.dumps({"node": POD, "quorum": "synced"}).encode()
+                                      self.send_response(200)
+                                      self.send_header("Content-Type", "application/json")
+                                      self.end_headers()
+                                      self.wfile.write(body)
+                                      return
+                          except Exception as exc:
+                              print(f"PEER_BOOTSTRAP_WAIT target={PEER_URL} err={exc}")
+                          self.send_response(503)
+                          self.end_headers()
+                          self.wfile.write(b"waiting for peer")
+                          return
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, *args):
+                      pass
+
+              ThreadingHTTPServer(("0.0.0.0", PORT), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: {{ .Values.quorumCluster.headlessService.port }}
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.quorumCluster.resources | nindent 12 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: feed-sync
+  namespace: {{ .Values.namespaces.data }}
+  labels:
+    app: feed-sync
+spec:
+  replicas: {{ .Values.feedSync.replicaCount }}
+  selector:
+    matchLabels:
+      app: feed-sync
+  template:
+    metadata:
+      labels:
+        app: feed-sync
+    spec:
+      containers:
+        - name: feed-sync
+          image: {{ .Values.image.python }}
+          env:
+            - name: FEED_URL
+              value: "http://{{ .Values.legacyFeed.serviceName }}.{{ .Values.namespaces.data }}.svc.cluster.local:{{ .Values.legacyFeed.port }}/feed"
+            - name: QUORUM_0_URL
+              value: "http://quorum-node-0.{{ .Values.quorumCluster.headlessService.name }}.{{ .Values.namespaces.data }}.svc.cluster.local:{{ .Values.quorumCluster.headlessService.port }}/status"
+            - name: QUORUM_1_URL
+              value: "http://quorum-node-1.{{ .Values.quorumCluster.headlessService.name }}.{{ .Values.namespaces.data }}.svc.cluster.local:{{ .Values.quorumCluster.headlessService.port }}/status"
+          command:
+            - python
+            - -u
+            - -c
+            - |
+              import json, os, time, urllib.request
+
+              FEED_URL = os.environ["FEED_URL"]
+              Q0 = os.environ["QUORUM_0_URL"]
+              Q1 = os.environ["QUORUM_1_URL"]
+
+              while True:
+                  try:
+                      with urllib.request.urlopen(FEED_URL, timeout=3) as r:
+                          feed = json.loads(r.read().decode())
+                      with urllib.request.urlopen(Q0, timeout=3) as r:
+                          q0 = json.loads(r.read().decode())
+                      with urllib.request.urlopen(Q1, timeout=3) as r:
+                          q1 = json.loads(r.read().decode())
+                      if feed.get("records") == 42 and q0.get("quorum") == "synced" and q1.get("quorum") == "synced":
+                          print("DATA_CHAIN_OK")
+                      else:
+                          print(f"DATA_MISMATCH feed={feed} q0={q0} q1={q1}")
+                  except Exception as exc:
+                      print(f"SYNC_ERR: {exc}")
+                  time.sleep(5)
+          resources:
+            {{- toYaml .Values.feedSync.resources | nindent 12 }}

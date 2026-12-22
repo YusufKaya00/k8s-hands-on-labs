@@ -1,0 +1,99 @@
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicy
+metadata:
+  name: require-ops-governance
+spec:
+  failurePolicy: Fail
+  matchConstraints:
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: ["v1"]
+        operations: ["CREATE", "UPDATE"]
+        resources: ["pods"]
+  validations:
+    - expression: "has(object.metadata.labels) && 'owner' in object.metadata.labels && object.metadata.labels['owner'] == 'platform-sre'"
+      message: "Pods in vm-ops must carry label owner=platform-sre"
+    - expression: "object.spec.containers.all(c, has(c.securityContext) && has(c.securityContext.runAsNonRoot) && c.securityContext.runAsNonRoot == true)"
+      message: "All containers in vm-ops must set securityContext.runAsNonRoot=true"
+---
+apiVersion: admissionregistration.k8s.io/v1
+kind: ValidatingAdmissionPolicyBinding
+metadata:
+  name: require-ops-governance-binding
+spec:
+  policyName: require-ops-governance
+  validationActions:
+    - Deny
+  matchResources:
+    namespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: {{ .Values.namespaces.ops }}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: {{ .Values.meshAuditor.serviceAccountName }}
+  namespace: {{ .Values.namespaces.ops }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mesh-auditor
+  namespace: {{ .Values.namespaces.ops }}
+  labels:
+    app: mesh-auditor
+spec:
+  replicas: {{ .Values.meshAuditor.replicaCount }}
+  selector:
+    matchLabels:
+      app: mesh-auditor
+  template:
+    metadata:
+      labels:
+        app: mesh-auditor
+    spec:
+      serviceAccountName: {{ .Values.meshAuditor.serviceAccountName }}
+      containers:
+        - name: mesh-auditor
+          image: {{ .Values.image.python }}
+          securityContext:
+            runAsUser: 1000
+          env:
+            - name: EDGE_NAMESPACE
+              value: {{ .Values.namespaces.edge }}
+            - name: DATA_NAMESPACE
+              value: {{ .Values.namespaces.data }}
+          command:
+            - python
+            - -u
+            - -c
+            - |
+              import os, ssl, time, urllib.request
+
+              edge_ns = os.environ["EDGE_NAMESPACE"]
+              data_ns = os.environ["DATA_NAMESPACE"]
+              api = f"https://{os.environ['KUBERNETES_SERVICE_HOST']}:{os.environ['KUBERNETES_SERVICE_PORT']}"
+              token = open("/var/run/secrets/kubernetes.io/serviceaccount/token").read().strip()
+              ctx = ssl.create_default_context(cafile="/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+              endpoints = [
+                  f"{api}/apis/gateway.networking.k8s.io/v1/namespaces/{edge_ns}/gateways",
+                  f"{api}/apis/gateway.networking.k8s.io/v1/namespaces/{edge_ns}/httproutes",
+                  f"{api}/apis/discovery.k8s.io/v1/namespaces/{data_ns}/endpointslices",
+                  f"{api}/apis/gateway.networking.k8s.io/v1/gatewayclasses",
+              ]
+              while True:
+                  ok = True
+                  for url in endpoints:
+                      req = urllib.request.Request(url, headers={"Authorization": f"Bearer {token}"})
+                      try:
+                          with urllib.request.urlopen(req, context=ctx, timeout=3) as resp:
+                              if resp.status != 200:
+                                  ok = False
+                      except Exception as exc:
+                          print(f"RBAC_ERR {url}: {exc}")
+                          ok = False
+                  if ok:
+                      print("AUDITOR_OK")
+                  time.sleep(5)
+          resources:
+            {{- toYaml .Values.meshAuditor.resources | nindent 12 }}

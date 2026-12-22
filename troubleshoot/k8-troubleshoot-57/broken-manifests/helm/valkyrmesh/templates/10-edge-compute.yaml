@@ -1,0 +1,200 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: compute-engine
+  namespace: {{ .Values.namespaces.core }}
+  labels:
+    app: compute-engine
+spec:
+  replicas: {{ .Values.computeEngine.replicaCount }}
+  selector:
+    matchLabels:
+      app: compute-engine
+  template:
+    metadata:
+      labels:
+        app: compute-engine
+    spec:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: edge-router
+              namespaces:
+                - {{ .Values.namespaces.edge }}
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: compute-engine
+          image: {{ .Values.image.python }}
+          ports:
+            - name: http
+              containerPort: 8080
+          command:
+            - python
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/compute":
+                          body = json.dumps({"engine": "compute-engine", "result": 9410, "unit": "ops"}).encode()
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(body)
+                          return
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, *args):
+                      pass
+
+              ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.computeEngine.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.computeEngine.service.name }}
+  namespace: {{ .Values.namespaces.core }}
+spec:
+  selector:
+    app: compute-engine
+  internalTrafficPolicy: {{ .Values.computeEngine.service.internalTrafficPolicy }}
+  ports:
+    - name: http
+      port: {{ .Values.computeEngine.service.port }}
+      targetPort: {{ .Values.computeEngine.service.targetPort }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: edge-router
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: edge-router
+spec:
+  replicas: {{ .Values.edgeRouter.replicaCount }}
+  selector:
+    matchLabels:
+      app: edge-router
+  template:
+    metadata:
+      labels:
+        app: edge-router
+    spec:
+      dnsPolicy: Default
+      containers:
+        - name: edge-router
+          image: {{ .Values.image.python }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: COMPUTE_UPSTREAM
+              value: {{ .Values.edgeRouter.env.COMPUTE_UPSTREAM | quote }}
+          command:
+            - python
+            - -c
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              UPSTREAM = os.environ["COMPUTE_UPSTREAM"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path.startswith("/api/compute"):
+                          try:
+                              with urllib.request.urlopen(UPSTREAM, timeout=3) as resp:
+                                  data = json.loads(resp.read().decode())
+                              payload = json.dumps({"service": "edge-router", "compute": data}).encode()
+                              self.send_response(200)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(payload)
+                          except Exception as exc:
+                              self.send_response(502)
+                              self.end_headers()
+                              self.wfile.write(str(exc).encode())
+                          return
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, *args):
+                      pass
+
+              ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.edgeRouter.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.edgeRouter.service.name }}
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: edge-router
+  ports:
+    - name: http
+      port: {{ .Values.edgeRouter.service.port }}
+      targetPort: {{ .Values.edgeRouter.service.targetPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: edge-ingress
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: {{ .Values.edgeRouter.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.edgeRouter.ingress.path }}
+            pathType: {{ .Values.edgeRouter.ingress.pathType }}
+            backend:
+              service:
+                name: {{ .Values.edgeRouter.service.name }}
+                port:
+                  number: {{ .Values.edgeRouter.service.port }}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: edge-egress-netpol
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  podSelector:
+    matchLabels:
+      app: edge-router
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 10.0.0.0/8
+            except:
+              - 10.224.0.0/12
+      ports:
+        - protocol: TCP
+          port: 8080
