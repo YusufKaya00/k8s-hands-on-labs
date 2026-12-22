@@ -4,7 +4,7 @@
 
 > [!IMPORTANT]
 > **Bu Projenin Felsefesi:** Önceki projelerimizde (Proje 4 ve 5) dağıtık veri katmanı (Kafka, RabbitMQ, Cassandra) ve kaos mühendisliğini (Chaos Mesh) kurduk. Ancak gerçek dünyadaki kurumsal şirketlerde (bankalar, savunma sanayii, finans, büyük ölçekli SaaS) bir kodun canlıya çıkabilmesi için **Docker Hub gibi dış servislere güvenilmez!**  
-> Kurumlar kendi **Özel Konteyner Kayıt Defterini (Harbor)** kurar, içine yüklenen her imajı **Trivy** ile güvenlik açıklarına (CVE) karşı tarar, kritik açık varsa canlıya çıkışını otomatik engeller ve **Jenkins + Kubernetes Dinamik Ajan Pod'ları + Kaniko (Rootless Build)** ile imajları derleyip **ArgoCD GitOps** üzerinden kümeye dağıtır. **SupplyShield (Proje 6)**, bu uçtan uca kurumsal yazılım tedarik zinciri (Software Supply Chain Security) mimarisini tek komutla sıfır hatayla ayağa kaldırır ve bizzat deneyimlemenizi sağlar!
+> Kurumlar kendi **Özel Konteyner Kayıt Defterini (Harbor)** kurar, içine yüklenen her imajı **Trivy** ile güvenlik açıklarına (CVE) karşı tarar, Harbor'da `prevent_vul` politikası açıldığında açık barındıran imajın çekilmesini engeller ve **Jenkins + Kubernetes Dinamik Ajan Pod'ları + Kaniko (Rootless Build)** ile imajları derleyip **ArgoCD GitOps** üzerinden kümeye dağıtır. **SupplyShield (Proje 6)**, bu uçtan uca kurumsal yazılım tedarik zinciri (Software Supply Chain Security) mimarisini tek komutla sıfır hatayla ayağa kaldırır ve bizzat deneyimlemenizi sağlar!
 
 ---
 
@@ -29,7 +29,7 @@ flowchart LR
   Dev["👨‍💻 Geliştirici / Jenkins Trigger"] -->|"1. Pipeline Başlat"| J["🏗️ Jenkins Controller\n(ns: jenkins)"]
   J -->|"2. Dinamik Pod Başlat"| JA["⚡ K8s Ephemeral Agent Pod\n(Pytest + Bandit + Kaniko + Helm)"]
   JA -->|"3. Kaniko Rootless Build & Push\n(Image + OCI Helm Chart)"| H["🛡️ Harbor Registry + Trivy\n(ns: harbor)"]
-  H -->|"4. Otomatik CVE Taraması"| T["🔍 Trivy Scanner\n(Block on CRITICAL CVE)"]
+  H -->|"4. Otomatik CVE Taraması"| T["🔍 Trivy Scanner\n(CVE report, blocks pulls when prevent_vul is on)"]
   JA -->|"5. GitOps / Helm Rollout"| A["🔄 ArgoCD\n(ns: argocd)"]
   A -->|"6. Sync & Rollout"| APP["🚀 SupplyShield FastAPI x2\n(ns: app)"]
   H -.->|"containerd Pull (registries.yaml + regcred)"| APP
@@ -55,7 +55,7 @@ Azure for Students aboneliğindeki **6 vCPU ve 3 Public IP** sınırını OOMKil
 | Teknoloji | Bu Mimarideki Görevi | Neden Prod'da Vazgeçilmezdir? |
 | :--- | :--- | :--- |
 | **Harbor (CNCF Graduated)** | Kendi sunucumuzda çalışan kurumsal OCI Konteyner İmaj ve Helm Chart Kayıt Defteri (`http://harbor.<MASTER_IP>.nip.io`). | **Tam Veri Egemenliği & Proxy Cache:** Şirket içi kaynak kodlarını dış buluta çıkarmaz. **Proxy Cache** (`dockerhub-proxy`) özelliğiyle Docker Hub'ın `429 TooManyRequests` limitini ortadan kaldırır. Hem Docker imajlarını hem de **OCI Helm Chart** paketlerini saklar. |
-| **Trivy Vulnerability Scanner** | Harbor'a yüklenen her imajın işletim sistemi (`apt`/`apk`) ve dil (`pip`) paketlerini CVE veritabanına karşı tarar. | **Otomatik Güvenlik Kapısı (Security Gate):** İçinde `CRITICAL` veya `HIGH` güvenlik açığı bulunan bir imajın Kubernetes pod'ları tarafından çekilmesini (Deployment Security Policy) otomatik olarak engeller. |
+| **Trivy Vulnerability Scanner** | Harbor'a yüklenen her imajın işletim sistemi (`apt`/`apk`) ve dil (`pip`) paketlerini CVE veritabanına karşı tarar. | **Otomatik Güvenlik Kapısı (Security Gate):** İçinde `CRITICAL` veya `HIGH` güvenlik açığı bulunan bir imajın Kubernetes pod'ları tarafından çekilmesini (Deployment Security Policy) engeller. Politika kurulumda kapalı gelir, Lab 1'de açılır. |
 | **Jenkins + Kubernetes Cloud Plugin** | `Jenkinsfile` içerisindeki 7 aşamalı CI/CD boru hattını çalıştırır. | **Dinamik (Ephemeral) Pod Ajanları:** Klasik Jenkins kurulumlarında derleme sunucuları 7/24 açık kalıp RAM tüketir. Burada ise Jenkins sadece "Build" butonuna bastığınızda Kubernetes üzerinde geçici bir pod başlatır, iş bitince pod'u siler! |
 | **JCasC (Jenkins Configuration as Code)** | `helm-values/jenkins-values.yaml` içindeki YAML tanımlarından Jenkins ayarlarını ve `supplyshield-pipeline` işini otomatik üretir. | **Sıfır Manuel Tıklama:** Jenkins kurulduğunda kurulum sihirbazı (Setup Wizard) veya eklenti ekranlarıyla uğraşmazsınız; giriş yaptığınız anda boru hattınız hazır bekler. |
 | **Kaniko (Rootless Builder)** | Kubernetes pod'u içinde Docker Daemon (`docker.sock` veya `privileged: true`) olmadan `Dockerfile` derleyip Harbor'a pushlar. | **Konteyner Kaçışı (Container Escape) Önleme:** Kubernetes içinde Docker-in-Docker çalıştırmak kök (root) yetkisi gerektirir ve büyük bir güvenlik açığıdır. Kaniko kullanıcı alanında (userspace) güvenli derleme yapar. |
@@ -222,7 +222,7 @@ flowchart TD
 1. **Aşama 1 — Checkout & Workspace Prep:** Kaynak kod hazırlanır, `pytest.ini` ve bağımlılıklar doğrulanır.
 2. **Aşama 2 — Unit Tests (`pytest`) & SAST (`bandit`):** Kod daha imaj haline getirilmeden önce birim testleri ve statik güvenlik analizi (hardcoded secret, SQLi tespiti) koşulur (**Shift-Left Testing**). Bozuk kodun derlenmesi engellenir.
 3. **Aşama 3 — Kaniko Rootless Build & Push:** Kubernetes içinde Docker daemon (`docker.sock`) olmadan, kullanıcı alanında (userspace) UID 10001 yetkisiz konteyner imajı derlenir ve Harbor'a pushlanır.
-4. **Aşama 4 — Harbor Trivy Vulnerability Gate:** Harbor REST API'sinden Trivy taramasının tamamlanması beklenir. Kritik (CRITICAL) zafiyet varsa pipeline kırılır; ilk 10 zafiyet konsola detaylı dökülür.
+4. **Aşama 4 — Harbor Trivy Vulnerability Gate:** Harbor REST API'sinden Trivy taramasının tamamlanması beklenir. CVE özeti ve ilk 10 HIGH/CRITICAL zafiyet konsola dökülür. Bu aşama yalnız raporlar, pipeline'ı kırmaz; engelleme Harbor'ın `prevent_vul` politikasıyla imaj çekilirken olur (Lab 1 ve Lab 5).
 5. **Aşama 5 — OCI Helm Chart Package & Push:** Helm grafiği Harbor OCI deposuna bir OCI paketi olarak gönderilir (`oci://harbor.../charts`).
 6. **Aşama 6 — GitOps Continuous Delivery (ArgoCD Sync):** Jenkins doğrudan kümeye `helm upgrade` yapmaz; ArgoCD Application manifestosunu günceller (`kubectl patch application supplyshield --patch-file ...`). ArgoCD sıfır kesintiyle Rolling Update başlatır.
 7. **Aşama 7 — Post-Deploy Smoke Test & Artifact Audit:** Canlı servisin `/healthz` uç noktası doğrulanır; imaj digest bilgisi PostgreSQL ve Redis'e kaydedilir.
@@ -324,7 +324,7 @@ terraform destroy -auto-approve
    - **Stage 1:** Workspace & Source Checkout
    - **Stage 2:** Unit Testing (`pytest`) & Static Application Security Testing (`bandit` SAST)
    - **Stage 3:** Rootless Container Image Build & Push to Harbor (`kaniko`)
-   - **Stage 4:** Harbor + Trivy Vulnerability Scan Gate (REST API polling)
+   - **Stage 4:** Harbor + Trivy vulnerability scan report (REST API polling). It does not fail the build; blocking happens at image pull through Harbor's `prevent_vul` policy (Labs 1 and 5)
    - **Stage 5:** OCI Helm Chart Packaging & Push (`helm push oci://harbor.../supplyshield/charts`)
    - **Stage 6:** GitOps Continuous Delivery via ArgoCD (`kubectl patch application supplyshield --patch-file ...`)
    - **Stage 7:** Post-Deploy Smoke Test & PostgreSQL Artifact Audit Recording

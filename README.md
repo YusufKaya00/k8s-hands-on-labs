@@ -5,11 +5,11 @@
 [![DevSecOps](https://img.shields.io/badge/DevSecOps-Harbor_%7C_Trivy_%7C_Jenkins-0EA5E9?style=for-the-badge&logo=jenkins&logoColor=white)](./projects/devops-capstone-project-6/README.md)
 [![GitOps](https://img.shields.io/badge/GitOps-ArgoCD_%26_Helm-F97316?style=for-the-badge&logo=argo&logoColor=white)](https://argo-cd.readthedocs.io/)
 [![IaC](https://img.shields.io/badge/IaC-Terraform_%26_Ansible-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)](https://www.terraform.io/)
-[![SRE Troubleshooting](https://img.shields.io/badge/SRE_Practice-66_Troubleshooting_Simulations-10B981?style=for-the-badge&logo=prometheus&logoColor=white)](./troubleshoot/)
+[![SRE Troubleshooting](https://img.shields.io/badge/SRE_Practice-70_Troubleshooting_Simulations-10B981?style=for-the-badge&logo=prometheus&logoColor=white)](./troubleshoot/)
 
-Welcome to the ultimate **Kubernetes Training, Real-World Troubleshooting Simulation, Site Reliability Engineering (SRE), DevSecOps, and Chaos Engineering Practice** repository. This workspace provides **85+ hands-on labs and production capstone projects** covering foundational container orchestration, multi-node RKE2/AKS/OKE clusters, polyglot data architectures (Kafka, RabbitMQ, Cassandra, PostgreSQL, Redis), self-hosted **Harbor OCI Registry + Trivy + Jenkins CI/CD**, **66 break-and-fix incident triage & chaos simulations**, **Chaos Mesh / LitmusChaos Game Days**, and **curated Deep-Dive Lessons (`lessons/`)**.
+Welcome to the ultimate **Kubernetes Training, Real-World Troubleshooting Simulation, Site Reliability Engineering (SRE), DevSecOps, and Chaos Engineering Practice** repository. This workspace provides **90+ hands-on labs and production capstone projects** covering foundational container orchestration, multi-node RKE2/AKS/OKE clusters, polyglot data architectures (Kafka, RabbitMQ, Cassandra, PostgreSQL, Redis), self-hosted **Harbor OCI Registry + Trivy + Jenkins CI/CD**, **70 break-and-fix incident triage, IaC & chaos simulations**, **Chaos Mesh / LitmusChaos Game Days**, and **curated Deep-Dive Lessons (`lessons/`)**.
 
-All projects and troubleshooting scenarios are fully reproducible on local clusters (**Minikube**), managed cloud clusters (**Oracle Cloud OKE**, **Azure AKS**), and self-managed IaaS clusters (**Azure RKE2 & K3s via Terraform and Ansible**).
+All projects and troubleshooting scenarios are fully reproducible on local clusters (**Minikube**, **Kind**, **Vagrant + Kubespray**), managed cloud clusters (**Oracle Cloud OKE**, **Azure AKS**), and self-managed IaaS clusters (**Azure RKE2 & K3s via Terraform and Ansible**).
 
 ---
 
@@ -42,14 +42,15 @@ k8s-hands-on-labs/
 │   ├── rancher-ui-rke2-project-3/   # Multi-Cluster Rancher UI & RKE2 Operations
 │   ├── terraform-ansible-1/         # IaC Intro: Azure single VM (Terraform) + K3s bootstrap (Ansible), auto-generated inventory
 │   ├── terraform-ansible-2/         # IaC Multi-Node: Azure 1 Master + 1 Worker (Terraform) + K3s cluster join (Ansible) + Helm
-│   ├── devops-capstone-project-4/   # StreamForge: Production GitOps, RKE2, Rancher, Multi-DB & CI/CD Pipeline
+│   ├── devops-capstone-project-4/   # OmniStream: Production GitOps, RKE2, Rancher, Multi-DB & CI/CD Pipeline
 │   ├── devops-capstone-project-5/   # ResilienceStream: Polyglot SRE Platform (Kafka, RabbitMQ, Cassandra, Postgres, Redis, Chaos Mesh)
 │   ├── devops-capstone-project-6/   # SupplyShield: Enterprise DevSecOps Platform (Harbor OCI Registry, Trivy, Jenkins K8s Agents, Kaniko, ArgoCD)
-│   ├── devops-ec-project/           # Erasmus Connect: Zero-Copy-Paste Ticket-Driven Lab (Next.js, Express, Redis, Calico NetPol, Helm & Terraform AKS)
+│   ├── devops-ec-project/           # Erasmus Connect: Zero-Copy-Paste Ticket-Driven Lab (Next.js, Express, Redis, Helm, Terraform AKS, ArgoCD, GitHub Actions, Loki & Chaos Mesh)
 │   ├── devops-platform-project/     # Platform Mastery: Lessons 01–05 Full Stack on AKS (Terraform, Ansible, Vault, Kyverno, Falco, Istio, Velero/MinIO & LitmusChaos)
-│   ├── azure-rke2-rancher-newrelic/ # 2-Node Azure RKE2 + Rancher Dashboard + New Relic (Infrastructure, Logs & APM)
-│   ├── k8s-operator/                # Custom Kubernetes Operator / Controller Built From Scratch in Go (`client-go`)
-│   └── local-k8s-gitlab/            # Local Vagrant + Kubespray Multi-Node Kubernetes Cluster + GitLab CI/CD Pipeline
+│   ├── azure-rke2-rancher-newrelic/ # 2-Node Azure RKE2 + Rancher Dashboard + ArgoCD + New Relic (Infrastructure, Logs & APM)
+│   ├── k8s-operator/                # Custom Kubernetes Controller From Scratch in Go (`client-go`), work in progress
+│   ├── local-k8s-gitlab/            # Local Vagrant + Kubespray Multi-Node Kubernetes Cluster + GitLab CI/CD Pipeline
+│   └── local-k8s-gitlab-flux/       # Second Local Vagrant + Kubespray Cluster Managed by FluxCD (GitLab Agent as a HelmRelease)
 │
 └── troubleshoot/
     ├── chaos-troubleshooting-1/     # SRE Incident & Chaos Engineering Lab 1 (Web UI, 3 Resilient Checks, 3 Break-and-Fix Labs & Workflow)
@@ -130,8 +131,8 @@ k8s-hands-on-labs/
 
 | Domain | Tools & Technologies |
 | :--- | :--- |
-| **Compute & Orchestration** | Kubernetes (v1.30 – v1.37), RKE2 (Rancher Kubernetes Engine 2), OCI OKE, Azure AKS, K3s, Minikube, containerd |
-| **Infrastructure as Code** | Terraform (azurerm, local, random, templatefile), Ansible (idempotent playbooks, dynamic inventories, roles), Azure CLI |
+| **Compute & Orchestration** | Kubernetes (v1.30 – v1.37), RKE2 (Rancher Kubernetes Engine 2), OCI OKE, Azure AKS, K3s, Kubespray, Minikube, Kind, containerd |
+| **Infrastructure as Code** | Terraform (azurerm, local, random, templatefile), Ansible (idempotent playbooks, dynamic inventories, roles), Vagrant + VirtualBox, Azure CLI |
 | **Control Plane & Management** | Rancher Manager (v2.10+ Multi-Cluster Dashboard), Cert-Manager (Let's Encrypt / Self-Signed PKI), nip.io DNS routing |
 | **Package & Config Management** | Helm 3, Kustomize, ConfigMaps, Secrets, Custom Resource Definitions (CRDs) |
 | **Distributed Data & Messaging** | Apache Kafka (KRaft mode), RabbitMQ (DLQ & Exchanges), Apache Cassandra (LSM-Tree), PostgreSQL 16, Redis 7.2 |
@@ -141,9 +142,9 @@ k8s-hands-on-labs/
 | **Networking & Ingress** | Ingress NGINX Controller, Traefik Ingress, Calico / Canal CNI, Azure NAT Gateway, ClusterIP, Headless & ExternalName Services, CoreDNS |
 | **Service Mesh** | Istio (Envoy Sidecar, STRICT mTLS, Canary `VirtualService` / `DestinationRule`, L7 `AuthorizationPolicy`) |
 | **Secrets & Runtime Security** | HashiCorp Vault (Raft, Dynamic DB Credentials, K8s Auth, Agent Injector), Kyverno (v1.20+ CEL `ValidatingPolicy`), Falco (eBPF Runtime Threat Detection), Trivy Operator (`VulnerabilityReport` / `ConfigAuditReport`), Seccomp & Least-Privilege RBAC |
-| **GitOps & Progressive Delivery** | ArgoCD (Declarative Application Management, Auto-Sync, Self-Healing), Argo Rollouts (Canary, Blue/Green, AnalysisTemplates) |
-| **CI/CD & DevSecOps** | GitHub Actions, GitLab CI (Kubernetes Executor), Jenkins (JCasC, K8s Dynamic Agents), Harbor OCI & Azure ACR, Kaniko, Rootless Buildah, Trivy (FS/Config/Image), Semgrep (SAST), OWASP ZAP (DAST), CycloneDX SBOM |
-| **Observability & SRE** | Prometheus Operator, Grafana, Grafana Loki, Fluent Bit / Promtail, Alertmanager, PromQL, ServiceMonitors, PrometheusRules, Kube-State-Metrics |
+| **GitOps & Progressive Delivery** | ArgoCD (Declarative Application Management, Auto-Sync, Self-Healing), FluxCD (`GitRepository`, `Kustomization`, `HelmRelease`), Argo Rollouts (Canary, Blue/Green, AnalysisTemplates) |
+| **CI/CD & DevSecOps** | GitHub Actions, GitLab CI (Kubernetes & Shell Executors), GitLab Agent (`agentk`), Jenkins (JCasC, K8s Dynamic Agents), Harbor OCI & Azure ACR, Kaniko, Rootless Buildah, Trivy (FS/Config/Image), Semgrep (SAST), OWASP ZAP (DAST), CycloneDX SBOM |
+| **Observability & SRE** | Prometheus Operator, Grafana, Grafana Loki, Fluent Bit / Promtail, Alertmanager, PromQL, ServiceMonitors, PrometheusRules, Kube-State-Metrics, New Relic (Infrastructure, Logs, APM) |
 | **Application Runtimes** | Python (FastAPI, Uvicorn, background threads), Nginx (L7 Reverse Proxy), Docker multi-stage builds |
 
 ---
@@ -174,6 +175,10 @@ k8s-hands-on-labs/
 * **Provisioning:** Terraform (RG, VNet `10.0.0.0/16`, Subnet `10.0.1.0/24`, NSG, Public IP, NIC, Ubuntu 24.04 VM)
 * **Configuration:** Ansible (containerd, swap off, K3s) — inventory generated by Terraform `local_file`
 
+### Topology E: Local Vagrant + Kubespray (`local-k8s-gitlab` & `local-k8s-gitlab-flux`)
+* **`vm-01` (push-based CD):** 1 Master (`192.168.56.10`) + 2 Workers (`.15`–`.16`) + GitLab Runner VM (`.13`); the pipeline runs `kubectl apply` through the GitLab Agent tunnel
+* **`vm-02` (pull-based GitOps):** Ansible control VM (`192.168.56.20`) + 1 Master (`.21`) + 2 Workers (`.22`–`.23`) + GitLab Runner VM (`.24`); FluxCD pulls the desired state from Git
+
 ---
 
 ## 📚 Project Summary & Deep-Dive Links
@@ -190,14 +195,15 @@ k8s-hands-on-labs/
 * [**rancher-ui-rke2-project-3:** Rancher Web UI & 5-Node RKE2 Multi-Tier Operations](./projects/rancher-ui-rke2-project-3/README.md) — Azure 5-node Terraform + Ansible RKE2 provisioning with node labels/taints, Project/Namespace hierarchy, Bitnami Helm repositories, and visual deployment of Redis, PostgreSQL, MongoDB, and web workloads through Rancher UI.
 * [**terraform-ansible-1:** IaC Foundations on Azure](./projects/terraform-ansible-1/) — Single Azure VM provisioned with Terraform (VNet, NSG, Public IP, NIC), Ansible playbook bootstrapping containerd + K3s, idempotency validation, and dynamic inventory generation.
 * [**terraform-ansible-2:** Multi-Node K3s via IaC on Azure](./projects/terraform-ansible-2/) — 1 Master + 1 Worker topology with Terraform, Ansible-driven automated cluster join, Helm-based LoadBalancer/Ingress, and multi-node workload distribution.
-* [**devops-capstone-project-4:** StreamForge Enterprise GitOps Platform](./projects/devops-capstone-project-4/README.md) — End-to-end multi-service DevOps capstone: Azure IaaS (Terraform), Ansible multi-node RKE2 bootstrap, Rancher Server, ArgoCD GitOps, `kube-prometheus-stack` (5s scrape), multi-DB (Postgres, Mongo, Redis), and GitLab CI 4-stage pipeline.
+* [**devops-capstone-project-4:** OmniStream Enterprise GitOps Platform](./projects/devops-capstone-project-4/README.md) — End-to-end multi-service DevOps capstone: Azure IaaS (Terraform), Ansible multi-node RKE2 bootstrap, Rancher Server, ArgoCD GitOps, `kube-prometheus-stack` (5s scrape), multi-DB (Postgres, Mongo, Redis), Apache Kafka (KRaft), and a GitLab CI 4-stage pipeline (Buildah → Trivy report → Docker Hub → GitOps commit).
 * [**devops-capstone-project-5:** ResilienceStream SRE & Chaos Engineering Platform](./projects/devops-capstone-project-5/README.md) — Production-grade polyglot microservice ecosystem: Apache Kafka KRaft event streaming, RabbitMQ DLQ task queues, Apache Cassandra LSM-tree storage, PostgreSQL ACID store, Redis caching, Prometheus SLO burn-rate alerts, k6 Black Friday load testing, and 9 Chaos Mesh Game Days.
 * [**devops-capstone-project-6:** SupplyShield Enterprise DevSecOps Platform](./projects/devops-capstone-project-6/README.md) — Self-hosted **Harbor OCI Registry**, automated **Trivy** CVE scanning & admission gates, Docker Hub proxy cache, **Jenkins + JCasC + Kubernetes Dynamic Agent Pods**, **Kaniko** rootless container builds, OCI Helm charts, and **ArgoCD** GitOps sync.
-* [**devops-ec-project:** Erasmus Connect — Zero-Copy-Paste Helm & Azure AKS Lab](./projects/devops-ec-project/README.md) — Ticket-driven `# TODO` scaffolding lab for deploying a full-stack app (**Next.js**, **Express**, **Redis StatefulSet + Headless Service**, external MongoDB Atlas & Supabase) using `kubectl explain`, `helm template`, **NGINX Ingress**, **Post-DNAT Calico NetworkPolicies**, and **Terraform Azure AKS** (`Standard_B2s` + Calico).
+* [**devops-ec-project:** Erasmus Connect — Zero-Copy-Paste Helm & Azure AKS Lab](./projects/devops-ec-project/README.md) — Ticket-driven `# TODO` scaffolding lab for deploying a full-stack app (**Next.js**, **Express**, **Redis StatefulSet + Headless Service**, external MongoDB Atlas & Supabase) using `kubectl explain`, `helm template`, **NGINX Ingress**, **Post-DNAT Calico NetworkPolicies**, and **Terraform Azure AKS** (`Standard_B2s` + Calico). Later tickets add **HPA/PDB**, **ACR + GitHub Actions + Trivy**, **ArgoCD** GitOps, **Prometheus/Loki/Fluent Bit/Grafana** and **Chaos Mesh** experiments (31 tickets).
 * [**devops-platform-project:** Full-Stack AKS Platform Mastery (Lessons 01–05 + LitmusChaos)](./projects/devops-platform-project/README.md) — Consolidated, TODO-driven AKS platform uniting **Terraform**, **Ansible** (single tagged playbook), **GitHub Actions DevSecOps CI** (Semgrep + Trivy), **Prometheus/Grafana/Loki**, **MinIO/Velero DR**, **HashiCorp Vault**, **Kyverno/Trivy Operator/Falco**, **Istio Service Mesh** (mTLS, Canary 80/20, L7 AuthZ), and **LitmusChaos** resilience drills.
-* [**azure-rke2-rancher-newrelic:** Azure RKE2 + Rancher + New Relic Observability Lab](./projects/azure-rke2-rancher-newrelic/README.md) — Azure for Students quota-friendly 2-node RKE2 cluster (Terraform + Ansible), Rancher Dashboard, sample web workload, and full **New Relic** (Infrastructure, Logs, APM) integration.
-* [**k8s-operator:** Custom Kubernetes Controller in Go (`client-go`)](./projects/k8s-operator/) — Building a Kubernetes Operator/Controller from scratch in Go without Kubebuilder using `client-go` informers, workqueues, and reconciliation loops.
+* [**azure-rke2-rancher-newrelic:** Azure RKE2 + Rancher + New Relic Observability Lab](./projects/azure-rke2-rancher-newrelic/README.md) — Azure for Students quota-friendly 2-node RKE2 cluster (Terraform + Ansible), Rancher Dashboard, sample web workload delivered by **GitHub Actions + ArgoCD**, and full **New Relic** (Infrastructure, Logs, APM) integration.
+* [**k8s-operator:** Custom Kubernetes Controller in Go (`client-go`)](./projects/k8s-operator/) — Building a Kubernetes controller from scratch in Go without Kubebuilder. **Work in progress:** the current step connects through the kubeconfig and lists Pods; watch, informers, workqueue and the reconcile loop come next.
 * [**local-k8s-gitlab:** Local Vagrant + Kubespray Cluster & GitLab CI/CD](./projects/local-k8s-gitlab/README.md) — Local multi-node Kubernetes cluster provisioned via Vagrant/VirtualBox + Kubespray (Ansible) with end-to-end GitLab Runner & Agent CI/CD deployment ([Medium EN](https://medium.com/@inanyusufkaya12/local-kubernetes-with-vagrant-kubespray-self-hosted-gitlab-runner-agent-ci-cd-002a571034a4) · [Medium TR](https://medium.com/@inanyusufkaya12/vagrant-kubespray-ile-lokal-kubernetes-kurulumu-ve-self-hosted-gitlab-runner-agent-ci-cd-f1b1367a9337)).
+* [**local-k8s-gitlab-flux:** Local Vagrant + Kubespray Cluster Managed by FluxCD](./projects/local-k8s-gitlab-flux/README.md) — Second local cluster with a dedicated Ansible control VM, bootstrapped with `flux bootstrap gitlab`; Flux reconciles the cluster from Git and installs the GitLab Agent as a `HelmRelease`.
 
 ---
 
@@ -298,7 +304,7 @@ k8s-hands-on-labs/
 
 Bu depo; temel konteyner orkestrasyonundan kurumsal DevSecOps, çoklu bulut topolojileri, çoklu veritabanı (polyglot data) mimarileri, GitOps, SRE gözlemlenebilirlik pratikleri, gerçek zamanlı arıza kurtarma (incident triage) ve üretim seviyesi **Kaos Mühendisliği (Chaos Engineering)** tatbikatlarına kadar uzanan uçtan uca bir **Platform Mühendisliği** çalışma alanıdır.
 
-Tüm projeler ve sorun giderme laboratuvarları hem yerel kümelerde (**Minikube**), hem yönetilen genel bulut kümelerinde (**Oracle Cloud OKE**, **Azure AKS**), hem de Infrastructure-as-Code ile otomatik kurulan IaaS ortamlarında (**Azure RKE2 & K3s, Terraform + Ansible**) çalıştırılabilir şekilde tasarlanmıştır.
+Tüm projeler ve sorun giderme laboratuvarları hem yerel kümelerde (**Minikube**, **Kind**, **Vagrant + Kubespray**), hem yönetilen genel bulut kümelerinde (**Oracle Cloud OKE**, **Azure AKS**), hem de Infrastructure-as-Code ile otomatik kurulan IaaS ortamlarında (**Azure RKE2 & K3s, Terraform + Ansible**) çalıştırılabilir şekilde tasarlanmıştır.
 
 ---
 
@@ -316,14 +322,15 @@ Tüm projeler ve sorun giderme laboratuvarları hem yerel kümelerde (**Minikube
 * [**rancher-ui-rke2-project-3:** Rancher Web UI & 5-Node RKE2 Çok Katmanlı Operasyonlar](./projects/rancher-ui-rke2-project-3/README.md) — Azure'da 5 düğümlü Terraform + Ansible RKE2 kurulumu, Rancher UI üzerinden düğüm Label/Taint yönetimi, Project/Namespace hiyerarşisi, Bitnami Helm deposu ile Redis, PostgreSQL, MongoDB ve web uygulamasının dağıtımı.
 * [**terraform-ansible-1:** Azure Üzerinde IaC Giriş](./projects/terraform-ansible-1/) — Terraform ile tek Azure VM (VNet, NSG, Public IP, NIC), Ansible ile containerd + K3s kurulumu, idempotency gösterimi ve Terraform tarafından otomatik üretilen Ansible inventory.
 * [**terraform-ansible-2:** Azure Üzerinde Multi-Node K3s](./projects/terraform-ansible-2/) — Terraform ile 1 Master + 1 Worker, Ansible ile cluster join, Helm ile LoadBalancer/Ingress ve basit web uygulaması.
-* [**devops-capstone-project-4:** StreamForge Kurumsal GitOps & DevOps Bitirme Projesi](./projects/devops-capstone-project-4/README.md) — Azure IaaS (Terraform), Ansible multi-node RKE2 kurulumu, Rancher Server, ArgoCD GitOps, 5s kazımalı `kube-prometheus-stack`, çoklu veritabanı (PostgreSQL, MongoDB, Redis) ve 4 aşamalı GitLab CI DevSecOps hattı.
+* [**devops-capstone-project-4:** OmniStream Kurumsal GitOps & DevOps Bitirme Projesi](./projects/devops-capstone-project-4/README.md) — Azure IaaS (Terraform), Ansible multi-node RKE2 kurulumu, Rancher Server, ArgoCD GitOps, 5s kazımalı `kube-prometheus-stack`, çoklu veritabanı (PostgreSQL, MongoDB, Redis), Apache Kafka (KRaft) ve 4 aşamalı GitLab CI DevSecOps hattı (Buildah → Trivy raporu → Docker Hub → GitOps commit'i).
 * [**devops-capstone-project-5:** ResilienceStream SRE ve Kaos Mühendisliği Platformu](./projects/devops-capstone-project-5/README.md) — Apache Kafka KRaft olay akışı, RabbitMQ DLQ görev kuyruğu, Apache Cassandra LSM-tree zaman serisi, PostgreSQL ACID kayıt sistemi, Redis önbellek, Prometheus SLO alarmları, k6 Black Friday yük testi ve 9 Kaos Deneyi (Chaos Mesh Game Days).
 * [**devops-capstone-project-6:** SupplyShield Kurumsal DevSecOps Platformu (Harbor + Trivy + Jenkins + Kaniko + ArgoCD)](./projects/devops-capstone-project-6/README.md) — Self-Hosted **Harbor OCI Registry**, **Trivy** otomatik CVE zafiyet taraması ve dağıtım engelleme kapısı, Docker Hub **Proxy Cache**, **Jenkins + JCasC + Kubernetes Dynamic Agent Pod** mimarisi, **Kaniko** rootless imaj derleme, OCI Helm Chart push ve **ArgoCD** GitOps senkronizasyonu.
-* [**devops-ec-project:** Erasmus Connect — Sıfır Kopyala-Yapıştır Helm & Azure AKS Uygulama Labı](./projects/devops-ec-project/README.md) — **Next.js**, **Express**, **Redis (StatefulSet + Headless Service)** ve harici MongoDB Atlas/Supabase mimarisini `kubectl explain`, `helm template`, **NGINX Ingress**, **Post-DNAT Calico NetworkPolicy** ve **Terraform Azure AKS** (`Standard_B2s` + Calico) kullanarak `# TODO` iskeletleri üzerinden adım adım sıfırdan kurma rehberi (14 Bilet).
+* [**devops-ec-project:** Erasmus Connect — Sıfır Kopyala-Yapıştır Helm & Azure AKS Uygulama Labı](./projects/devops-ec-project/README.md) — **Next.js**, **Express**, **Redis (StatefulSet + Headless Service)** ve harici MongoDB Atlas/Supabase mimarisini `kubectl explain`, `helm template`, **NGINX Ingress**, **Post-DNAT Calico NetworkPolicy** ve **Terraform Azure AKS** (`Standard_B2s` + Calico) kullanarak `# TODO` iskeletleri üzerinden adım adım sıfırdan kurma rehberi. Sonraki biletler **HPA/PDB**, **ACR + GitHub Actions + Trivy**, **ArgoCD** GitOps, **Prometheus/Loki/Fluent Bit/Grafana** ve **Chaos Mesh** deneylerini ekler (31 bilet).
 * [**devops-platform-project:** Full-Stack AKS Platform Mastery Projesi (Ders 01–05 + LitmusChaos)](./projects/devops-platform-project/README.md) — 5 ders modülünün tamamını (**Prometheus/Grafana/Loki**, **MinIO/Velero DR**, **HashiCorp Vault**, **Kyverno/Trivy Operator/Falco**, **Istio mTLS/Canary/L7 AuthZ**, **Multi-Team RBAC**) tek bir sade **Terraform + Ansible + GitHub Actions DevSecOps CI + LitmusChaos** projesinde birleştiren `# TODO` biletli kapsamlı AKS platform projesi.
-* [**azure-rke2-rancher-newrelic:** Azure RKE2 + Rancher + New Relic Gözlemlenebilirlik Labı](./projects/azure-rke2-rancher-newrelic/README.md) — Azure for Students kotasına uyumlu 2 düğümlü RKE2 kümesi (Terraform + Ansible), Rancher Dashboard, örnek web uygulaması ve **New Relic** (Infrastructure, Logs, APM) entegrasyonu.
-* [**k8s-operator:** Go (`client-go`) ile Sıfırdan Kubernetes Operator / Controller](./projects/k8s-operator/) — Kubebuilder kullanmadan saf Go ve `client-go` ile informer, workqueue ve reconcile döngüsü geliştirme projesi.
+* [**azure-rke2-rancher-newrelic:** Azure RKE2 + Rancher + New Relic Gözlemlenebilirlik Labı](./projects/azure-rke2-rancher-newrelic/README.md) — Azure for Students kotasına uyumlu 2 düğümlü RKE2 kümesi (Terraform + Ansible), Rancher Dashboard, **GitHub Actions + ArgoCD** ile dağıtılan örnek web uygulaması ve **New Relic** (Infrastructure, Logs, APM) entegrasyonu.
+* [**k8s-operator:** Go (`client-go`) ile Sıfırdan Kubernetes Operator / Controller](./projects/k8s-operator/) — Kubebuilder kullanmadan saf Go ile controller geliştirme projesi. **Devam ediyor:** şu anki adım kubeconfig ile bağlanıp Pod'ları listeliyor; sırada watch, informer, workqueue ve reconcile döngüsü var.
 * [**local-k8s-gitlab:** Yerel Vagrant + Kubespray Kümesi ve GitLab CI/CD](./projects/local-k8s-gitlab/README.md) — Vagrant/VirtualBox + Kubespray (Ansible) ile yerel çok düğümlü Kubernetes kümesi kurulumu ve GitLab Runner + Agent uçtan uca deploy hattı ([Medium TR](https://medium.com/@inanyusufkaya12/vagrant-kubespray-ile-lokal-kubernetes-kurulumu-ve-self-hosted-gitlab-runner-agent-ci-cd-f1b1367a9337) · [Medium EN](https://medium.com/@inanyusufkaya12/local-kubernetes-with-vagrant-kubespray-self-hosted-gitlab-runner-agent-ci-cd-002a571034a4)).
+* [**local-k8s-gitlab-flux:** FluxCD ile Yönetilen Yerel Vagrant + Kubespray Kümesi](./projects/local-k8s-gitlab-flux/README.md) — Ayrı Ansible kontrol VM'i olan ikinci yerel küme; `flux bootstrap gitlab` ile kuruldu, Flux kümeyi Git'ten uzlaştırıyor ve GitLab Agent'ı `HelmRelease` olarak yüklüyor.
 
 ---
 
