@@ -81,7 +81,7 @@ if ! kubectl get netpol edge-egress-netpol -n vm-edge >/dev/null 2>&1; then
   CHEAT_OK=false
 else
   NETPOL_CHECK="$(kubectl get netpol edge-egress-netpol -n vm-edge -o jsonpath='{range .spec.egress[*]}{.to}{"|"}{end}' 2>/dev/null || true)"
-  if [ -z "$NETPOL_CHECK" ] || echo "$NETPOL_CHECK" | grep -qE '^(\|)+$'; then
+  if [ -z "$NETPOL_CHECK" ] || echo "$NETPOL_CHECK" | grep -qE '(^\||\|\|)'; then
     fail "Zero-Cheat: edge-egress-netpol in vm-edge must keep restricted egress.to rules"
     CHEAT_OK=false
   fi

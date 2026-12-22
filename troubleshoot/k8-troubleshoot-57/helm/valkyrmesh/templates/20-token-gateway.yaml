@@ -1,0 +1,140 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: token-gateway
+  namespace: {{ .Values.namespaces.edge }}
+  labels:
+    app: token-gateway
+spec:
+  replicas: {{ .Values.tokenGateway.replicaCount }}
+  selector:
+    matchLabels:
+      app: token-gateway
+  template:
+    metadata:
+      labels:
+        app: token-gateway
+    spec:
+      initContainers:
+        - name: signer-sidecar
+          image: {{ .Values.image.python }}
+          ports:
+            - name: signer
+              containerPort: {{ .Values.tokenGateway.sidecar.port }}
+          command:
+            - python
+            - -u
+            - -c
+            - |
+              import json
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path == "/sign":
+                          body = json.dumps({"signedBy": "signer-sidecar", "valid": True}).encode()
+                          self.send_response(200)
+                          self.send_header("Content-Type", "application/json")
+                          self.end_headers()
+                          self.wfile.write(body)
+                          return
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, *args):
+                      pass
+
+              print("signer-sidecar listening on 127.0.0.1:{{ .Values.tokenGateway.sidecar.port }}")
+              ThreadingHTTPServer(("127.0.0.1", {{ .Values.tokenGateway.sidecar.port }}), Handler).serve_forever()
+          resources:
+            {{- toYaml .Values.tokenGateway.sidecar.resources | nindent 12 }}
+      containers:
+        - name: token-gateway
+          image: {{ .Values.image.python }}
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: SIGNER_URL
+              value: "http://127.0.0.1:{{ .Values.tokenGateway.sidecar.port }}/sign"
+          command:
+            - python
+            - -c
+            - |
+              import json, os, urllib.request
+              from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+              SIGNER_URL = os.environ["SIGNER_URL"]
+
+              class Handler(BaseHTTPRequestHandler):
+                  def do_GET(self):
+                      if self.path.startswith("/api/token"):
+                          try:
+                              with urllib.request.urlopen(SIGNER_URL, timeout=3) as resp:
+                                  sig = json.loads(resp.read().decode())
+                              payload = json.dumps({
+                                  "service": "token-gateway",
+                                  "signedBy": sig["signedBy"],
+                                  "valid": sig["valid"],
+                              }).encode()
+                              self.send_response(200)
+                              self.send_header("Content-Type", "application/json")
+                              self.end_headers()
+                              self.wfile.write(payload)
+                          except Exception as exc:
+                              self.send_response(502)
+                              self.end_headers()
+                              self.wfile.write(str(exc).encode())
+                          return
+                      self.send_response(200)
+                      self.end_headers()
+                      self.wfile.write(b"ok")
+                  def log_message(self, *args):
+                      pass
+
+              ThreadingHTTPServer(("0.0.0.0", 8080), Handler).serve_forever()
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 2
+            periodSeconds: 5
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.tokenGateway.resources | nindent 12 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ .Values.tokenGateway.service.name }}
+  namespace: {{ .Values.namespaces.edge }}
+spec:
+  selector:
+    app: token-gateway
+  ports:
+    - name: http
+      port: {{ .Values.tokenGateway.service.port }}
+      targetPort: {{ .Values.tokenGateway.service.targetPort }}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: token-ingress
+  namespace: {{ .Values.namespaces.edge }}
+  {{- if .Values.tokenGateway.ingress.whitelistSourceRange }}
+  annotations:
+    nginx.ingress.kubernetes.io/whitelist-source-range: {{ .Values.tokenGateway.ingress.whitelistSourceRange | quote }}
+  {{- end }}
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: {{ .Values.tokenGateway.ingress.host }}
+      http:
+        paths:
+          - path: {{ .Values.tokenGateway.ingress.path }}
+            pathType: {{ .Values.tokenGateway.ingress.pathType }}
+            backend:
+              service:
+                name: {{ .Values.tokenGateway.service.name }}
+                port:
+                  number: {{ .Values.tokenGateway.service.port }}
