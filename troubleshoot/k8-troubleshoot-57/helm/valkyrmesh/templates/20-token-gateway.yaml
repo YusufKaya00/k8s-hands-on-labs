@@ -56,7 +56,7 @@ spec:
               containerPort: 8080
           env:
             - name: SIGNER_URL
-              value: "http://0.0.0.0:{{ .Values.tokenGateway.sidecar.port }}/sign"
+              value: "http://127.0.0.1:{{ .Values.tokenGateway.sidecar.port }}/sign"
           command:
             - python
             - -c
