@@ -1,0 +1,81 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vm-edge-gateway-reader
+  namespace: vm-edge
+  labels:
+    app.kubernetes.io/part-of: valkyrmesh-rbac
+rules:
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["gateways", "httproutes"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vm-edge-gateway-reader-binding
+  namespace: vm-edge
+  labels:
+    app.kubernetes.io/part-of: valkyrmesh-rbac
+subjects:
+  - kind: ServiceAccount
+    name: auditor-sa
+    namespace: vm-ops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vm-edge-gateway-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vm-data-endpointslice-reader
+  namespace: vm-data
+  labels:
+    app.kubernetes.io/part-of: valkyrmesh-rbac
+rules:
+  - apiGroups: ["discovery.k8s.io"]
+    resources: ["endpointslices"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vm-data-endpointslice-reader-binding
+  namespace: vm-data
+  labels:
+    app.kubernetes.io/part-of: valkyrmesh-rbac
+subjects:
+  - kind: ServiceAccount
+    name: auditor-sa
+    namespace: vm-ops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vm-data-endpointslice-reader
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: vm-gatewayclass-reader
+  labels:
+    app.kubernetes.io/part-of: valkyrmesh-rbac
+rules:
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["gatewayclasses"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: vm-gatewayclass-reader-binding
+  labels:
+    app.kubernetes.io/part-of: valkyrmesh-rbac
+subjects:
+  - kind: ServiceAccount
+    name: auditor-sa
+    namespace: vm-ops
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: vm-gatewayclass-reader
