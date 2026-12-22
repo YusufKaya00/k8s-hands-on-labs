@@ -61,6 +61,7 @@ spec:
           securityContext:
             runAsUser: 1000
             runAsGroup: 1000
+            runAsNonRoot: true
           env:
             - name: EDGE_NAMESPACE
               value: {{ .Values.namespaces.edge }}
