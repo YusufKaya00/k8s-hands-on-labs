@@ -17,6 +17,7 @@ spec:
     spec:
       initContainers:
         - name: signer-sidecar
+          restartPolicy: Always
           image: {{ .Values.image.python }}
           ports:
             - name: signer
