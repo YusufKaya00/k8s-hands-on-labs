@@ -123,6 +123,12 @@ feedSync:
     limits:
       cpu: 150m
       memory: 96Mi
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    seccompProfile:
+      type: RuntimeDefault
 
 meshAuditor:
   replicaCount: 1
