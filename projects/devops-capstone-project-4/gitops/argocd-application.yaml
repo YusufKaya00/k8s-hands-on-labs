@@ -8,7 +8,7 @@
 #
 # ArgoCD (Pull-based GitOps) ise kümenin İÇİNDE (`argocd` namespace'inde) yaşar:
 # 1. Tek Doğruluk Kaynağı (Single Source of Truth) olarak Git deposundaki
-#    `Projects/devops-capstone-project-4/app/omnistream-chart` dizinini sürekli izler.
+#    `projects/devops-capstone-project-4/app/omnistream-chart` dizinini sürekli izler.
 # 2. GitLab CI pipeline'ı (`gitops-promote` aşaması) yeni imaj etiketini (`image.tag`)
 #    `values.yaml` dosyasına işleyip Git'e pushladığı anda ArgoCD değişikliği
 #    (OutOfSync) algılar ve RKE2 kümesindeki Deployment'ı otomatik günceller!
@@ -34,7 +34,7 @@ spec:
   source:
     repoURL: "https://github.com/YusufKaya00/k8sfundamentals.git"
     targetRevision: main
-    path: Projects/devops-capstone-project-4/app/omnistream-chart
+    path: projects/devops-capstone-project-4/app/omnistream-chart
     helm:
       # ÇOK ÖNEMLİ: Git'teki values.yaml içinde genel "app.APP_IP.nip.io" yer tutucusu
       # bulunduğundan, ArgoCD'nin selfHeal yaparken canlı Azure Public IP adresimizi

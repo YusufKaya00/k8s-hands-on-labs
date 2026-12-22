@@ -16,7 +16,7 @@
 #                          üzerine hem `$CI_COMMIT_SHORT_SHA` hem de `:latest`
 #                          etiketleriyle (tag) gönderilir.
 #   [4. gitops-promote] -> Git deposu klonlanır, Helm Chart içindeki
-#                          `Projects/devops-capstone-project-4/app/omnistream-chart/values.yaml`
+#                          `projects/devops-capstone-project-4/app/omnistream-chart/values.yaml`
 #                          dosyasında `image.repository` ve `image.tag` değerleri
 #                          `sed`/`yq` ile yeni `$CI_COMMIT_SHORT_SHA` sürümüne güncellenir,
 #                          sonsuz döngüyü önlemek için `[skip ci]` mesajıyla commit/push
@@ -37,9 +37,9 @@ stages:
 
 variables:
   # Proje alt dizini ve imaj isimlendirme değişkenleri
-  PROJECT_DIR: "Projects/devops-capstone-project-4"
-  APP_DIR: "Projects/devops-capstone-project-4/app"
-  CHART_VALUES_FILE: "Projects/devops-capstone-project-4/app/omnistream-chart/values.yaml"
+  PROJECT_DIR: "projects/devops-capstone-project-4"
+  APP_DIR: "projects/devops-capstone-project-4/app"
+  CHART_VALUES_FILE: "projects/devops-capstone-project-4/app/omnistream-chart/values.yaml"
   IMAGE_NAME: "docker.io/${DOCKERHUB_USERNAME}/omnistream-app"
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
   IMAGE_ARCHIVE: "omnistream-app-${CI_COMMIT_SHORT_SHA}.tar"

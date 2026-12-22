@@ -37,9 +37,9 @@ stages:
   - gitops-promote
 
 variables:
-  PROJECT_DIR: "Projects/devops-capstone-project-5"
-  APP_DIR: "Projects/devops-capstone-project-5/app"
-  CHART_VALUES_FILE: "Projects/devops-capstone-project-5/app/chart/values.yaml"
+  PROJECT_DIR: "projects/devops-capstone-project-5"
+  APP_DIR: "projects/devops-capstone-project-5/app"
+  CHART_VALUES_FILE: "projects/devops-capstone-project-5/app/chart/values.yaml"
   IMAGE_NAME: "docker.io/${DOCKERHUB_USERNAME}/resiliencestream"
   IMAGE_TAG: "${CI_COMMIT_SHORT_SHA}"
   IMAGE_ARCHIVE: "resiliencestream-${CI_COMMIT_SHORT_SHA}.tar"
