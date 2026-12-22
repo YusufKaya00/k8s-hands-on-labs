@@ -51,6 +51,7 @@ spec:
   template:
     metadata:
       labels:
+        owner: platform-sre
         app: mesh-auditor
     spec:
       serviceAccountName: {{ .Values.meshAuditor.serviceAccountName }}
