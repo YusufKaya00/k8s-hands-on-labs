@@ -27,7 +27,7 @@ Azure for Students bölgesel **6 vCPU** kotasını aşmamak ve bellek açlığı
 ## 📂 Proje Dizin Yapısı
 
 ```text
-Projects/rk2-azure-project-2/
+projects/rk2-azure-project-2/
 ├── README.md                      # Bu doküman
 ├── terraform/                     # Azure Altyapı Otomasyonu
 │   ├── main.tf                    # Resource Group, VNet, NSG, 5 VM ve SSH Key
@@ -71,7 +71,7 @@ az login
 ### 2. Aşama 1: Terraform ile Bulut Altyapısını Kurma
 
 ```bash
-cd ~/k8sfundamentals/Projects/rk2-azure-project-2/terraform
+cd ~/k8s-hands-on-labs/projects/rk2-azure-project-2/terraform
 terraform init
 terraform apply -auto-approve
 ```

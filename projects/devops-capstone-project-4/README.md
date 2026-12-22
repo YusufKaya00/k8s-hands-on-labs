@@ -60,7 +60,7 @@ Azure for Students kısıtlarına (**`denmarkeast`** bölgesi, toplam **`6 vCPU`
 ## 📂 2. Proje Dizin Yapısı
 
 ```text
-Projects/devops-capstone-project-4/
+projects/devops-capstone-project-4/
 ├── README.md                                 # Bu kapsamlı mimari, kurulum ve canlı test rehberi
 ├── .gitlab-ci.yml                            # 4 aşamalı DevSecOps hattı (Buildah -> Trivy -> DockerHub -> GitOps)
 ├── terraform/                                # Modüler Infrastructure-as-Code katmanı
@@ -104,7 +104,7 @@ Projects/devops-capstone-project-4/
 
 ### ADIM 1: Terraform ile 5 Sunuculu Altyapıyı Kur
 ```bash
-cd ~/k8sfundamentals/Projects/devops-capstone-project-4/terraform
+cd ~/k8s-hands-on-labs/projects/devops-capstone-project-4/terraform
 terraform init
 terraform apply -auto-approve
 ```
@@ -113,7 +113,7 @@ terraform apply -auto-approve
 
 ### ADIM 2: Ansible ile Tüm Platformu Tek Komutla Ayağa Kaldır
 ```bash
-cd ~/k8sfundamentals/Projects/devops-capstone-project-4/ansible
+cd ~/k8s-hands-on-labs/projects/devops-capstone-project-4/ansible
 ansible-playbook -i hosts.ini site.yml
 ```
 
@@ -143,7 +143,7 @@ GitLab'ın ücretsiz paylaşımlı (Instance) runner dakikalarına bağımlı ka
 Depoda birden fazla proje bulunduğu ve `.gitlab-ci.yml` dosyası bu projenin klasörü içinde yer aldığı için:
 * **Settings -> CI/CD -> General pipelines -> CI/CD configuration file** kutusuna şunu yazıp kaydet:
   ```text
-  Projects/devops-capstone-project-4/.gitlab-ci.yml
+  projects/devops-capstone-project-4/.gitlab-ci.yml
   ```
 
 ### 2. GitLab CI/CD Değişkenlerini Tanımla (`Settings -> CI/CD -> Variables`)
@@ -182,7 +182,7 @@ Bu bölümde; Grafana'da **hangi Dashboard'ları açman/kurman gerektiği**, **h
 Uygulamanın (`/metrics`) ürettiği özel Prometheus metriklerini (`omnistream_*`) ve 5 sunucunun izolasyonunu tek ekranda görmek için hazırlandı:
 * **Dashboard Adı:** `🚀 OmniStream — Kafka KRaft, Polyglot DBs & 5-Node RKE2 Command Center`
 * **Doğrudan Link:** `http://grafana.<MASTER_IP>.nip.io/d/omnistream-command-center`
-* **JSON Dosyası (Tekrar İçe Aktarmak İstersen):** [`helm-values/grafana-omnistream-dashboard.json`](file:///home/ysf/k8sfundamentals/Projects/devops-capstone-project-4/helm-values/grafana-omnistream-dashboard.json)
+* **JSON Dosyası (Tekrar İçe Aktarmak İstersen):** [`helm-values/grafana-omnistream-dashboard.json`](file:///home/ysf/k8s-hands-on-labs/projects/devops-capstone-project-4/helm-values/grafana-omnistream-dashboard.json)
   * **Nasıl Kurulur (API ile Tek Komut):**
     ```bash
     curl -X POST -H "Content-Type: application/json" \
@@ -220,7 +220,7 @@ Grafana'da sol üstteki **`+` -> Import dashboard** ekranına gidip şu resmi ID
 
 ### 🚨 B) Grafana'da Hangi Alarm (Alert) Kuralları Kurulu ve Nasıl Test Edilir?
 
-Projede [`helm-values/omnistream-prometheus-rules.yaml`](file:///home/ysf/k8sfundamentals/Projects/devops-capstone-project-4/helm-values/omnistream-prometheus-rules.yaml) dosyası ile kümeye **3 özel SRE Alarm Kuralı (`PrometheusRule`)** tanımlanmıştır.
+Projede [`helm-values/omnistream-prometheus-rules.yaml`](file:///home/ysf/k8s-hands-on-labs/projects/devops-capstone-project-4/helm-values/omnistream-prometheus-rules.yaml) dosyası ile kümeye **3 özel SRE Alarm Kuralı (`PrometheusRule`)** tanımlanmıştır.
 
 **Alarmları Grafana'da Görmek İçin:**
 1. Grafana sol menüsünden **Alerting (Çan İkonu 🔔) -> Alert rules** sayfasına tıkla.

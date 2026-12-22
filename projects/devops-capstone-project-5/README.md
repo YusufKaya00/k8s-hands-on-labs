@@ -144,7 +144,7 @@ ansible --version
 Terraform; Resource Group (`rg-resiliencestream-5`), VNet (`10.30.0.0/16`), NSG, NAT Gateway, 3 adet Ubuntu VM (`vm-master`, `vm-worker-data`, `vm-worker-app`) oluşturur ve Ansible için `ansible/inventory/hosts.ini` dosyasını **otomatik üretir**.
 
 ```bash
-cd /home/ysf/k8sfundamentals/Projects/devops-capstone-project-5/terraform
+cd /home/ysf/k8s-hands-on-labs/projects/devops-capstone-project-5/terraform
 
 # 1) Terraform eklentilerini başlat ve doğrula
 terraform init
@@ -174,7 +174,7 @@ cat ../ansible/inventory/hosts.ini
 6. `06-chaos-platform.yml`: Chaos Mesh (`/run/k3s/containerd/containerd.sock` ile) ve DNSChaos sunucusu kurulumu.
 
 ```bash
-cd /home/ysf/k8sfundamentals/Projects/devops-capstone-project-5/ansible
+cd /home/ysf/k8s-hands-on-labs/projects/devops-capstone-project-5/ansible
 
 # Önce tüm sunuculara SSH erişimini test et (hepsi SUCCESS / pong dönmeli):
 ansible all -m ping
