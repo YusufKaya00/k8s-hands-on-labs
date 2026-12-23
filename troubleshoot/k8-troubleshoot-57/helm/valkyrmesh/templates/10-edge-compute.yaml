@@ -198,9 +198,9 @@ spec:
         - protocol: TCP
           port: 8080
     - to:
-        ports:
+       -ports:
           - protocol: TCP
             port: 53
-      
+    
           - protocol: UDP
             port: 53
