@@ -82,7 +82,7 @@ metadata:
   name: legacy-feed-slice
   namespace: {{ .Values.namespaces.data }}
   labels:
-    kubernetes.io/service-name: legacy-feed
+    kubernetes.io/service-name: legacy-feed-svc
 addressType: IPv4
 ports:
   - name: http
