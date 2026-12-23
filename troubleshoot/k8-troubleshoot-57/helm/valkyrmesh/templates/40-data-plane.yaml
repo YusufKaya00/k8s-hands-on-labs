@@ -92,7 +92,7 @@ endpoints:
   - addresses:
       - {{ .Values.legacyFeed.endpointIp | quote }}
     conditions:
-      ready: false
+      ready: true
 ---
 apiVersion: v1
 kind: Service
@@ -116,6 +116,7 @@ metadata:
   namespace: {{ .Values.namespaces.data }}
 spec:
   serviceName: {{ .Values.quorumCluster.headlessService.name }}
+  podManagementPolicy: Parallel
   replicas: {{ .Values.quorumCluster.replicaCount }}
   selector:
     matchLabels:
