@@ -91,7 +91,7 @@ metadata:
 spec:
   parentRefs:
     - name: {{ .Values.gatewayApi.gatewayName }}
-      sectionName: http
+      sectionName: http-gw
   hostnames:
     - {{ .Values.gatewayApi.hostname | quote }}
   rules:
