@@ -81,7 +81,7 @@ spec:
       hostname: {{ .Values.gatewayApi.hostname | quote }}
       allowedRoutes:
         namespaces:
-          from: cross-namespace
+          from: All
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
