@@ -198,7 +198,10 @@ spec:
         - protocol: TCP
           port: 8080
     - to:
-       -ports:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: kube-system
+      ports:
           - protocol: TCP
             port: 53
     
