@@ -33,7 +33,7 @@ computeEngine:
     name: compute-svc
     port: 8080
     targetPort: 8080
-    internalTrafficPolicy: Local
+    internalTrafficPolicy: Cluster
   resources:
     requests:
       cpu: 50m
