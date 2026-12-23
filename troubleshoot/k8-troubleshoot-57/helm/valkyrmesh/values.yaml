@@ -52,7 +52,7 @@ tokenGateway:
     host: valkyrmesh.local
     path: /api/token
     pathType: Prefix
-    whitelistSourceRange: "198.51.100.0/24"
+    whitelistSourceRange: "9.205.172.0/24"
   sidecar:
     port: 9090
     resources:
