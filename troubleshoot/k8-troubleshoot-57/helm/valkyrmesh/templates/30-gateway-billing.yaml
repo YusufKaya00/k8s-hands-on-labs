@@ -113,7 +113,7 @@ spec:
   from:
     - group: gateway.networking.k8s.io
       kind: HTTPRoute
-      namespace: {{ .Values.namespaces.ops }}
+      namespace: {{ .Values.namespaces.edge }}
   to:
     - group: ""
       kind: Service
