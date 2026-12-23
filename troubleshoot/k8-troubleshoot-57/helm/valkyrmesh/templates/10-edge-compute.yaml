@@ -94,7 +94,7 @@ spec:
       labels:
         app: edge-router
     spec:
-      dnsPolicy: kube-dns
+      dnsPolicy: ClusterFirst
       containers:
         - name: edge-router
           image: {{ .Values.image.python }}
