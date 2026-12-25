@@ -10,9 +10,9 @@
 Vagrant + VirtualBox üzerinde statik IP'li çok düğümlü **Kubernetes `v1.34.11`** kümesinin **Kubespray** ile kurulumu, ayrı bir VM'de **Ansible** ile self-hosted **GitLab Runner (`shell` executor)** yapılandırması ve **GitLab Kubernetes Agent (`agentk`)** üzerinden dışarıya port açmadan uçtan uca CI/CD dağıtımı.
 
 - **Detaylı Adım Adım Rehber (Medium — Türkçe):**  
-  [Vagrant + Kubespray ile Lokal Kubernetes Kurulumu ve Self-Hosted GitLab Runner + Agent CI/CD](https://medium.com/@inanyusufkaya12/vagrant-kubespray-ile-lokal-kubernetes-kurulumu-ve-self-hosted-gitlab-runner-agent-ci-cd-f1b1367a9337)
+  [Vagrant + Kubespray ile Lokal Kubernetes Kurulumu ve Self-Hosted GitLab Runner + Agent CI/CD](https://yusufkaya00.medium.com/vagrant-kubespray-ile-lokal-kubernetes-kurulumu-ve-self-hosted-gitlab-runner-agent-ci-cd-f1b1367a9337)
 - **Step-by-Step Guide (Medium — English):**  
-  [Local Kubernetes with Vagrant & Kubespray + Self-Hosted GitLab Runner & Agent CI/CD](https://medium.com/@inanyusufkaya12/local-kubernetes-with-vagrant-kubespray-self-hosted-gitlab-runner-agent-ci-cd-002a571034a4)
+  [Local Kubernetes with Vagrant & Kubespray + Self-Hosted GitLab Runner & Agent CI/CD](https://yusufkaya00.medium.com/local-kubernetes-with-vagrant-kubespray-self-hosted-gitlab-runner-agent-ci-cd-002a571034a4)
 
 ### Klasör Yapısı
 - `vm-01/` — 1 Master (`192.168.56.10`) + 2 Worker (`192.168.56.15–.16`) + `gitlab-runner` (`192.168.56.13`) `Vagrantfile`
@@ -29,9 +29,9 @@ Vagrant + VirtualBox üzerinde statik IP'li çok düğümlü **Kubernetes `v1.34
 Hands-on local **Kubernetes `v1.34.11`** cluster provisioned with **Vagrant + VirtualBox + Kubespray**, paired with a dedicated **Ansible-managed Self-Hosted GitLab Runner (`shell` executor)** and **GitLab Kubernetes Agent (`agentk`)** for zero-inbound-port CI/CD deployments.
 
 - **Step-by-Step Guide (Medium — English):**  
-  [Local Kubernetes with Vagrant & Kubespray + Self-Hosted GitLab Runner & Agent CI/CD](https://medium.com/@inanyusufkaya12/local-kubernetes-with-vagrant-kubespray-self-hosted-gitlab-runner-agent-ci-cd-002a571034a4)
+  [Local Kubernetes with Vagrant & Kubespray + Self-Hosted GitLab Runner & Agent CI/CD](https://yusufkaya00.medium.com/local-kubernetes-with-vagrant-kubespray-self-hosted-gitlab-runner-agent-ci-cd-002a571034a4)
 - **Detaylı Rehber (Medium — Türkçe):**  
-  [Vagrant + Kubespray ile Lokal Kubernetes Kurulumu ve Self-Hosted GitLab Runner + Agent CI/CD](https://medium.com/@inanyusufkaya12/vagrant-kubespray-ile-lokal-kubernetes-kurulumu-ve-self-hosted-gitlab-runner-agent-ci-cd-f1b1367a9337)
+  [Vagrant + Kubespray ile Lokal Kubernetes Kurulumu ve Self-Hosted GitLab Runner + Agent CI/CD](https://yusufkaya00.medium.com/vagrant-kubespray-ile-lokal-kubernetes-kurulumu-ve-self-hosted-gitlab-runner-agent-ci-cd-f1b1367a9337)
 
 ### Directory Layout
 - `vm-01/` — Multi-machine `Vagrantfile` (`master-1` `.10`, `worker-1/2` `.15–.16`, `gitlab-runner` `.13`, `linked_clone = true`)
