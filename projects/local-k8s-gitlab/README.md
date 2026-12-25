@@ -15,7 +15,7 @@ Vagrant + VirtualBox üzerinde statik IP'li çok düğümlü **Kubernetes `v1.34
   [Local Kubernetes with Vagrant & Kubespray + Self-Hosted GitLab Runner & Agent CI/CD](https://yusufkaya00.medium.com/local-kubernetes-with-vagrant-kubespray-self-hosted-gitlab-runner-agent-ci-cd-002a571034a4)
 
 ### Klasör Yapısı
-- `vm-01/` — 1 Master (`192.168.56.10`) + 2 Worker (`192.168.56.15–.16`) + `gitlab-runner` (`192.168.56.13`) `Vagrantfile`
+- `vm-01/` — `Vagrantfile`: 3 master (`192.168.56.10–.12`) + 4 worker (`.15–.18`) + `gitlab-runner` (`.13`) tanımlı. Kaynak tasarrufu için 1 master + 2 worker'a indirildi; yalnız bu makineleri açmak için: `vagrant up master-1 worker-1 worker-2 gitlab-runner`
 - `kubespray/` — Yalnız commit referansıdır (`v2.32.0`), klonlayınca boş gelir; [kubespray](https://github.com/kubernetes-sigs/kubespray) deposunu buraya ayrıca klonla. Python `.venv` ile envanter ve `k8s-cluster.yml` (`kube_version: 1.34.11`, `kubeconfig_localhost: true`)
 - `ansible/` — `gitlab-runner` (`shell` executor) + `kubectl` binary kurulum playbook'u
 - `k8s/` — CI/CD uçtan uca test manifesti (`test.yaml`)
@@ -34,7 +34,7 @@ Hands-on local **Kubernetes `v1.34.11`** cluster provisioned with **Vagrant + Vi
   [Vagrant + Kubespray ile Lokal Kubernetes Kurulumu ve Self-Hosted GitLab Runner + Agent CI/CD](https://yusufkaya00.medium.com/vagrant-kubespray-ile-lokal-kubernetes-kurulumu-ve-self-hosted-gitlab-runner-agent-ci-cd-f1b1367a9337)
 
 ### Directory Layout
-- `vm-01/` — Multi-machine `Vagrantfile` (`master-1` `.10`, `worker-1/2` `.15–.16`, `gitlab-runner` `.13`, `linked_clone = true`)
+- `vm-01/` — Multi-machine `Vagrantfile` (`linked_clone = true`) defining 3 masters (`192.168.56.10–.12`), 4 workers (`.15–.18`) and `gitlab-runner` (`.13`). Scaled down to 1 master + 2 workers to save resources; to start only those: `vagrant up master-1 worker-1 worker-2 gitlab-runner`
 - `kubespray/` — Commit reference only (`v2.32.0`), empty after a clone; clone [kubespray](https://github.com/kubernetes-sigs/kubespray) here yourself. Holds the inventory and `k8s-cluster.yml` (`kube_version: 1.34.11`, `kubeconfig_localhost: true`)
 - `ansible/` — Ansible playbook installing `gitlab-runner` (`shell` executor) and `kubectl` binary
 - `k8s/` — Sample Kubernetes manifest (`test.yaml`) for end-to-end pipeline verification
