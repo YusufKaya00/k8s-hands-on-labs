@@ -8,7 +8,7 @@ metadata:
 data:
   REDIS_HOST: "novaedge-redis"
   REDIS_PORT: "6379"
-  REDIS_CHANNEL: "novaedge-telemetry-stream"
+  REDIS_CHANNEL: "telemetry-stream"
   DB_HOST: "novaedge-db"
   DB_PORT: "5432"
   DB_NAME: "novaedge_db"
@@ -67,11 +67,12 @@ spec:
                   name: novaedge-db-secret
                   key: database-password
           readinessProbe:
-            exec:
-              command: ["cat", "/tmp/sync-healthy"]
-            initialDelaySeconds: 7
+            httpGet:
+              path: /ready
+              port: 9200
+            initialDelaySeconds: 5
             periodSeconds: 5
-            timeoutSeconds: 3
+            timeoutSeconds: 2
             failureThreshold: 3
           resources:
             requests:

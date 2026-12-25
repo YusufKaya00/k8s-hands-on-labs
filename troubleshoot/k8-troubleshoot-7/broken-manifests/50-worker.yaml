@@ -26,7 +26,7 @@ spec:
         - |
           echo "[INIT] Checking Dispatch Database connectivity..."
           # BUG INC-704: Hostname typo 'dispatch-database' instead of 'dispatch-db'
-          until python3 -c "import socket; s = socket.create_connection(('dispatch-db', 5432), timeout=2); s.close()"; do
+          until python3 -c "import socket; s = socket.create_connection(('dispatch-database', 5432), timeout=2); s.close()"; do
             echo "[INIT] Database unreachable at dispatch-database:5432, retrying in 2s..."
             sleep 2
           done

@@ -5,6 +5,6 @@ db:
   port: 5433
 
 startupProbe:
-  periodSeconds: 5
-  failureThreshold: 12
+  periodSeconds: 2
+  failureThreshold: 2
   timeoutSeconds: 2

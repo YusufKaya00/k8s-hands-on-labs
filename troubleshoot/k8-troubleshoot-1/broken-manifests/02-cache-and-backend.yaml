@@ -21,10 +21,10 @@ spec:
 apiVersion: apps/v1
 kind: StatefulSet
 metadata:
-  name: redis-service
+  name: redis
   namespace: ecom-prod
 spec:
-  serviceName: "redis-service" # HATA: Service metadata.name 'redis-service' ile uyuşmuyor! DNS NXDOMAIN verir.
+  serviceName: "redis" # HATA: Service metadata.name 'redis-service' ile uyuşmuyor! DNS NXDOMAIN verir.
   replicas: 1
   selector:
     matchLabels:
@@ -80,37 +80,23 @@ spec:
               sleep 10
               python3 -m http.server 8080
           ports:
-            - name: http
-              containerPort: 8080
+            - containerPort: 8080
           env:
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
                   name: ecom-secret
-                  key: database_password
-          startupProbe:
-            httpGet:
-              path: /
-              port: 8080
-            initialDelaySeconds: 5
-            periodSeconds: 2
-            failureThreshold: 15
-          readinessProbe:
-            httpGet:
-              path: /
-              port: 8080
-            periodSeconds: 5
-            failureThreshold: 2
+                  key: db_password # HATA: Secret içindeki key 'database_password'!
+          # HATA: startupProbe yok, livenessProbe 2. saniyede başlıyor ve 2 hatada öldürüyor!
           livenessProbe:
             httpGet:
               path: /
               port: 8080
-            periodSeconds: 10
-            failureThreshold: 3
+            initialDelaySeconds: 2
+            periodSeconds: 2
+            failureThreshold: 2
           resources:
-            requests:
-              cpu: "50m"
-              memory: "64Mi"
+            # HATA: limits var ama requests yok! HPA CPU yüzdesi hesaplayamaz.
             limits:
               cpu: "300m"
               memory: "256Mi"
@@ -129,6 +115,7 @@ spec:
       name: http
   selector:
     app: catalog-api
+    tier: backend # HATA: Catalog-api podunda 'tier: backend' etiketi yok!
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -168,7 +155,7 @@ spec:
   type: ClusterIP
   ports:
     - port: 80
-      targetPort: 8080 # HATA: Container port 8080 dinliyor, 80 değil!
+      targetPort: 80 # HATA: Container port 8080 dinliyor, 80 değil!
       name: http
   selector:
     app: order-api
