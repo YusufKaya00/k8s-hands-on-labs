@@ -6,7 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: helix-api
     app.kubernetes.io/part-of: helix
-automountServiceAccountToken: true 
+automountServiceAccountToken: false
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: Role

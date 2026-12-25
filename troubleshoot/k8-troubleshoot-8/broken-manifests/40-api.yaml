@@ -35,10 +35,9 @@ spec:
       labels:
         app.kubernetes.io/name: helix-api
         app.kubernetes.io/part-of: helix
-        
+        tier: backend
     spec:
       serviceAccountName: helix-api
-      automountServiceAccountToken: false
       nodeSelector:
         tier: web
       containers:
@@ -63,7 +62,6 @@ spec:
                   name: helix-db-credentials
                   key: password
                   optional: true
-                
           startupProbe:
             httpGet:
               path: /healthz

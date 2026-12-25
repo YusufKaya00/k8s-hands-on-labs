@@ -35,7 +35,7 @@ spec:
       labels:
         app.kubernetes.io/name: helix-gateway
         app.kubernetes.io/part-of: helix
-        tier: frontend
+        tier: web
     spec:
       nodeSelector:
         tier: frontend
