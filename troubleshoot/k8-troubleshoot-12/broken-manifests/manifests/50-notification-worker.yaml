@@ -55,8 +55,8 @@ spec:
                   memory: 16Mi
                   cpu: 20m
                 limits:
-                  memory: 250Mi
-                  cpu: 512m
+                  memory: 32Mi
+                  cpu: 100m
               volumeMounts:
                 - name: config
                   mountPath: /app

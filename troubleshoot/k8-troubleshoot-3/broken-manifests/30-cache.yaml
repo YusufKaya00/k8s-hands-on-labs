@@ -28,6 +28,7 @@ spec:
             - "yes"
           ports:
             - containerPort: 6379
+              name: redis
           resources:
             requests:
               cpu: 50m

@@ -39,28 +39,19 @@ spec:
             limits:
               cpu: "4"
               memory: "256Mi"
-          startupProbe:
-            httpGet:
-              path: /healthz
-              port: 8080
-            periodSeconds: 5
-            failureThreshold: 5
-            initialDelaySeconds: 10
-            timeoutSeconds: 1
           livenessProbe:
             httpGet:
               path: /healthz
               port: 8080
             periodSeconds: 10
-            failureThreshold: 5
-            initialDelaySeconds: 10
             timeoutSeconds: 1
+            failureThreshold: 2
           readinessProbe:
             httpGet:
               path: /ready
               port: 8080
             periodSeconds: 5
-
+            timeoutSeconds: 3
             failureThreshold: 3
           volumeMounts:
             - name: code-volume
